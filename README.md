@@ -1,81 +1,306 @@
-# 誉天开放平台（Yutian Open Platform）— 阶段二收官旗舰实战项目
+<div align="center">
 
-复刻 **DeepSeek 开放平台** 商业形态的企业级大模型 API 开放平台，底层统一调度 **8 × NVIDIA L40S + 4 × 华为昇腾 910B1（共 12 卡）** 异构推理集群，完整覆盖：
-- **第一部分（Infra 推理底座）**：12 卡显存与定价核算、分批租卡（1 卡 → 4 卡 → 8 卡 L40S + 4 卡 910B1）部署调优、`Qwen3.8-27B`（vLLM 通用池 + SGLang 长文本 RAG 池）与昇腾 `Qwen3-30B-A3B`（MindIE 2.3 静态图双活 + `msModelSlim` W8A8）、跨集群 SSH 加密隧道桥接与验收基线交付；
-- **第二部分（Platform 商业网关）**：账户注册登录（JWT）、个人实名认证（GB 11643 校验码 + 门禁拦截）、模拟充值幂等入账、API Key 哈希管理与单 Key 额度控制、**OpenAI 兼容异构路由网关（缓存命中 1/4～1/8 折价计费、流式预冻结实结与断连取消、信创合规锁定、主动探活熔断降级）**，以及预编译好的现代化前端控制台（零 Node 环境开箱即用）。
+# 誉天开放平台 · Yutian Open Platform
 
-> 完整设计方案与 `52.1`～`52.4` 系列分步实操讲义见 [doc/](./doc/) 目录：
-> - [52.1 实验操作设计方案与实操步骤规划](./doc/52.1_誉天开放平台_实验操作设计方案与实操步骤规划.md)
-> - [52.2 容量定价核算与零卡全栈开发（数据库与控制面）](./doc/52.2_誉天开放平台_容量定价核算与零卡全栈开发_后端数据建模与商业控制面.md)
-> - [52.3 零卡全栈开发（异构路由网关、折价计费与公网部署）](./doc/52.3_誉天开放平台_零卡全栈开发_异构路由网关_折价计费与前端集成验收.md)
-> - [52.4 阶段 1A：单卡 L40S 极速池与 RAG 检索底座部署调优](./doc/52.4_誉天开放平台_阶段1A_单卡L40S极速池与RAG检索底座部署调优.md)
+**面向企业私有化与信创合规场景的异构多集群大模型 API 开放平台**
+
+统一纳管 **8 × NVIDIA L40S** 与 **4 × 华为昇腾 910B1（共 12 张异构加速卡）**，完整实现「算力底座调优 → 商业化 API 开放平台 → 前缀缓存折价计费 → 跨集群智能路由与容灾」全栈工程闭环。
+
+<p>
+  <img alt="Python" src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat-square&logo=python&logoColor=white" />
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Async%20Gateway-009688?style=flat-square&logo=fastapi&logoColor=white" />
+  <img alt="Frontend" src="https://img.shields.io/badge/Frontend-React%2018%20%2B%20Vite%20%2B%20Tailwind-61DAFB?style=flat-square&logo=react&logoColor=111827" />
+  <img alt="vLLM" src="https://img.shields.io/badge/vLLM-0.31.0-4F46E5?style=flat-square" />
+  <img alt="SGLang" src="https://img.shields.io/badge/SGLang-0.5.22%20Radix-7C3AED?style=flat-square" />
+  <img alt="Ascend" src="https://img.shields.io/badge/Ascend%20910B1-MindIE%202.3-DC2626?style=flat-square" />
+  <img alt="OpenAI Compatible" src="https://img.shields.io/badge/API-OpenAI%20Compatible-10B981?style=flat-square" />
+  <img alt="E2E Tests" src="https://img.shields.io/badge/E2E%20Acceptance-6%2F6%20Passing-16A34A?style=flat-square" />
+</p>
+
+<p>
+  <a href="#一系统架构全景">架构全景</a> ·
+  <a href="#二核心工程特性">核心特性</a> ·
+  <a href="#三模型目录算力拓扑与计费体系">模型与定价</a> ·
+  <a href="#四实测性能与验收基线">实测基线</a> ·
+  <a href="#五快速上手零卡-30-秒体验">快速上手</a> ·
+  <a href="#六配套-52x-系列实战讲义">配套讲义</a> ·
+  <a href="#八生产部署与跨集群互联">生产部署</a>
+</p>
+
+</div>
 
 ---
 
-## 一、快速启动（零卡本地完整体验模式，30 秒跑通全平台）
+## 一、系统架构全景
 
-本模式无需 GPU/NPU、无需 PostgreSQL/Redis、无需 Node.js（预置前端 `frontend/dist/` 已提前打包完毕，由 FastAPI 自动静态托管）：
+誉天开放平台参考 **DeepSeek 开放平台** 的商业形态与开发者体验，按企业真实团队分工将系统解耦为 **异构推理底座（Infra）** 与 **商业化开放平台（Platform）** 两大层：底层推理引擎一律收敛在 `127.0.0.1` 回环与加密 SSH 隧道内，对外由 FastAPI 网关通过单一端口（默认 `:9001`）统一提供 Web 控制台与 OpenAI 兼容 API。
+
+```mermaid
+flowchart TB
+    subgraph Client["外部开发者与业务应用"]
+        WEB["Web 浏览器访问控制台<br/>预置 React/Vite 静态前端 dist/（零 Node 依赖）"]
+        SDK["OpenAI Python SDK / cURL / Agent 框架<br/>Authorization: Bearer sk-yt-xxxx"]
+    end
+
+    subgraph Platform["誉天开放平台（FastAPI Async · 单口统一对外 :9001）"]
+        subgraph CP["商业控制面 Control Plane"]
+            AUTH["账户中心<br/>bcrypt + JWT 鉴权"]
+            KYC["合规实名门禁<br/>GB 11643-1999 模 11 校验"]
+            WALLET["资金与账本<br/>Decimal(14,6) 幂等充值"]
+            KEYS["API Key 全生命周期<br/>SHA-256 哈希 · 单 Key 限额"]
+        end
+
+        subgraph DP["异构网关数据面 Data Plane（OpenAI 兼容）"]
+            PROXY["统一代理入口<br/>/v1/chat/completions · /v1/embeddings · /v1/rerank"]
+            RL["双后端滑动窗口限流<br/>Memory / Redis RPM + TPM"]
+            BILL["两阶段原子计费引擎<br/>预冻结 → 缓存折价实结 → asyncio.shield 断连退差"]
+            ROUTER["5 级异构智能路由<br/>信创锁定 · 超长升级 · 前缀哈希 · 主动探活降级"]
+        end
+
+        DB[("SQLite WAL / PostgreSQL 16<br/>7 张核心业务与复式账本表")]
+        CACHE[("内存状态 / Redis 7<br/>滑动限流窗 · 节点健康表")]
+    end
+
+    subgraph Infra["12 卡异构推理底座（仅绑定 127.0.0.1 + 跨集群 SSH 加密隧道）"]
+        subgraph NV["NVIDIA L40S 集群（8 × 46 GB GDDR6 · 原生 FP8）"]
+            NV_CHAT["通用问答双活池 · 4×L40S (2×TP2)<br/>Qwen3.8-27B FP8 · vLLM 0.31 (:8001/:8002)"]
+            NV_RAG["长文本 RAG 专享池 · 2×L40S (TP2)<br/>Qwen3.8-27B FP8 · SGLang Radix (:8003)"]
+            NV_AUX["RAG 检索底座 · 1×L40S (0.44+0.44 串行双启)<br/>Embed-8B (:8004) + Rerank-8B (:8005)"]
+            NV_FLASH["极速低价与兜底池 · 1×L40S<br/>Qwen3-8B FP8 · vLLM 0.31 (:8006)"]
+        end
+
+        subgraph ASC["华为昇腾 910B1 集群（4 × 64 GB HBM2e · HCCS · SSH 隧道）"]
+            ASC_MOE["国产百亿 MoE 深度思考池 · 4×910B1 (2×TP2)<br/>Qwen3-30B-A3B · MindIE 2.3 ATB 静态图 (:8101/:8102)"]
+        end
+    end
+
+    WEB --> CP
+    WEB -->|在线 Playground| PROXY
+    SDK --> PROXY
+    CP --> DB
+    PROXY --> RL --> BILL --> ROUTER
+    RL <--> CACHE
+    BILL <--> DB
+    ROUTER <--> CACHE
+    ROUTER -->|通用低延迟| NV_CHAT
+    ROUTER -->|16K+ 长文 RAG / 检索| NV_RAG & NV_AUX
+    ROUTER -->|极速档 / 故障降级| NV_FLASH
+    ROUTER -->|思考流 / 信创锁定| ASC_MOE
+```
+
+---
+
+## 二、核心工程特性
+
+| 维度 | 核心能力与工程实现要点 |
+|---|---|
+| **完整商业合规闭环** | 注册自动初始化零余额钱包 → **GB 11643-1999 18 位身份证国标校验**与防多号重复绑定（仅落脱敏串与 SHA-256 哈希）→ 未实名拦截充值与建 Key（`403 KYC_REQUIRED`）→ 未充值拦截申领 Key（`402 RECHARGE_REQUIRED`）→ 192-bit 熵 `sk-yt-` 明文仅展示一次。 |
+| **金融级资金账本与折价计费** | 7 张核心表全程采用 `Numeric(14, 6)` + `Decimal` 微元精度；充值回调原子条件更新严格幂等；推理前预冻结防并发抢扣负余额；实时读取上游 `usage.prompt_tokens_details.cached_tokens` 执行 **1/4～1/8 前缀缓存折价计费**；客户端中途断连通过 `asyncio.create_task` + `asyncio.shield` 独立协程落库退差，杜绝僵尸 `frozen_balance`。 |
+| **5 级异构智能路由与容灾** | ① `X-Yutian-Policy: domestic-only` 强制锁定昇腾 910B1 绝不跨池溢出；② `auto-scene` 对 >16K 超长输入自动升级至 SGLang 长文 RAG 池；③ 虚拟模型主池映射；④ 有界负载前缀一致性哈希（Bounded-Load Consistent Hashing）提升多副本 KV 命中率；⑤ 5 秒周期主动探活 + 实时被动熔断，主池不可用无缝切流备援池并回传 `X-Yutian-Fallback: true`。 |
+| **100% OpenAI 协议兼容** | 完整覆盖 `/v1/models`、`/v1/chat/completions`（SSE 流式/非流式 + 昇腾 `reasoning_content` 深度思考透传）、`/v1/embeddings` 与 `/v1/rerank`；官方 `openai` Python SDK 仅替换 `base_url` 与 `api_key` 即可直连；响应头透出 10 项 `X-Yutian-*` 实时路由与计费遥测字段。 |
+| **零 Node 预构建前端控制台** | 内置复刻 DeepSeek 开放平台风格的 7 大页面（登录注册、用量总览、API Keys、带实时路由与计费观测仪的 Playground、实名认证、充值与 UTF-8-BOM CSV 账单、集群拓扑与动态 SDK 文档），预编译产物 `frontend/dist/` 由 FastAPI 直接静态托管，clone 后无需 Node.js 开箱即用。 |
+| **双轨运行与跨集群安全打通** | 支持“零依赖 SQLite WAL + 内存限流 + 8 端口双集群模拟器”30 秒本地启动，以及“PostgreSQL 16 行级锁 + Redis 7 分布式限流 + 12 卡真机”生产模式；配套保活重连 SSH `-L` 加密隧道（`infra/tunnel_bridge.sh`）无侵入打通无公网 HTTP 端口的云端昇腾容器。 |
+
+---
+
+## 三、模型目录、算力拓扑与计费体系
+
+对外统一暴露 6 个虚拟模型（单价单位：**元 / 百万 Token**），复刻前缀缓存命中折价激励机制：
+
+| 虚拟模型 ID | 物理算力底座与部署拓扑 | 底层模型与引擎 | 未命中输入 | 缓存命中折价 | 输出单价 | 上下文 | 业务定位与降级策略 |
+|---|---|---|---:|---:|---:|---:|---|
+| `yutian-chat` | `4 × L40S`（2 组 `TP=2`） | `Qwen3.8-27B FP8` · `vLLM 0.31` | ¥1.50 | **¥0.35** | ¥4.00 | 32K | 通用问答主池（故障自动降级至 `yutian-flash`） |
+| `yutian-rag-long` | `2 × L40S`（1 组 `TP=2`） | `Qwen3.8-27B FP8` · `SGLang Radix` | ¥2.00 | **¥0.25（1/8 价）** | ¥5.00 | 128K | 长文本知识库专享池（支持 `auto-scene` 自动升级） |
+| `yutian-reasoner` | `4 × 昇腾 910B1`（`2 × TP=2`） | `Qwen3-30B-A3B` · `MindIE 2.3` | ¥1.80 | **¥0.45** | ¥5.50 | 64K | 百亿 MoE 深度思考与信创合规专线（支持思考流） |
+| `yutian-flash` | `1 × L40S`（GPU 7） | `Qwen3-8B FP8` · `vLLM 0.31` | ¥0.40 | **¥0.10** | ¥1.20 | 32K | 极速轻量档与通用池故障兜底（阶段 1A 已实测） |
+| `yutian-embed` | `1 × L40S`（GPU 6 · `0.44`） | `Qwen3-Embedding-8B` · `vLLM Pooling` | ¥0.15 | ¥0.15 | ¥0.00 | 8K | 4096 维向量检索底座（阶段 1A 已实测） |
+| `yutian-rerank` | `1 × L40S`（GPU 6 · `0.44`） | `Qwen3-Reranker-8B` · `vLLM Pooling` | ¥0.20 | ¥0.20 | ¥0.00 | 8K | 文档相关性精排重打分（阶段 1A 已实测） |
+
+---
+
+## 四、实测性能与验收基线
+
+本项目严格遵循**“零卡写完测通 → 小卡分批实测即关 → 短时 12 卡合体交付”**的控费路线，所有已完成的阶段均留存完整自动化测试与原始 JSON 压测记录。
+
+### 4.1 阶段 0（全栈网关与前端验收）— 已完成
+
+- **端到端自动化验收**（`pytest -v backend/tests/test_e2e_acceptance.py`）：**6/6 全部通过（2.61s）**，覆盖 KYC 国标拦截、5 路并发幂等充值、20 路并发抢扣零负余额与账本守恒、RAG 前缀缓存 1/8 折价与异构路由、故障注入熔断降级与信创隔离、官方 `openai` SDK 流式调用及断连结算 `frozen_balance == 0`。
+- **真实浏览器全页面交互验收**：0 Console 报错，实测登录、签发 Key、Playground 昇腾思考流遥测与扣费、账单回写与 8/8 节点探活全部通过。
+- **持久化云容器公网部署**：`backend/serve_gateway.sh` 监听 `0.0.0.0:9001` 单口对外实测验通（独立 `.venv` 仅占 `159 MB`，零 GPU 显存占用）。
+
+### 4.2 阶段 1A（单卡 NVIDIA L40S 真机实测）— 已完成
+
+原始压测 JSON 已全部归档至 [`infra/benchmark/results/stage1a/`](./infra/benchmark/results/stage1a/)（13 份）：
+
+| 实测场景 | 核心实测指标 | 沉淀进正式脚本的关键排坑与锁定参数 |
+|---|---|---|
+| **`yutian-flash`（FP8 vs BF16）** | 权重 `15.27 → 8.90 GiB`（**-41.7%**）；KV 扩容至 `28.19 GiB`（205K tok）；单流速度 `46.1 → 80.0 t/s`（**1.74×**）；C=64 吞吐 `3,526~3,864 t/s`；极限 C=128 达 **`5,411.7 t/s`**；24 题质量回归 `20/24` vs BF16 `21/24` | 发现 `vLLM 0.31` 默认关闭 `prompt_tokens_details`；补全 `--enable-prompt-tokens-details --enable-force-include-usage` 后，6.9K 文档复用提速 **`21.62×`** 且准确上报 `cached_tokens = [6976, 6960, ...]`；按开环 Goodput 拐点锁定 `max_inflight = 96` |
+| **同卡双启 `Embed-8B + Rerank-8B`** | 稳态显存 `20,470 + 20,538 = 41,022 / 46,068 MiB`（余量 5 GB，零 OOM）；独立 Embed **`167.4 req/s`**（4096 维）；同卡混合并发（100 Embed + 100 Rerank 同时压）：Embed **`90.7 r/s`** + Rerank **`239.1 r/s`**（`956 doc-pairs/s`，P99 `404.6 ms`） | 升级为 `vLLM 0.31` `--runner pooling --convert embed/classify`；排查并修复 `Qwen3-Reranker-8B` 缺失 `--chat-template chat_template.jinja` 导致的打分倒挂（区分度从 `0.489 vs 0.635` 倒挂恢复至 **`0.970 vs 1.05e-5`**）；在 8 卡生产脚本中将 GPU 6 改为串行拉起彻底消除冷启动竞态 OOM，并内置启动后语义自检 |
+
+---
+
+## 五、快速上手（零卡 30 秒体验）
+
+无需 GPU/NPU、无需安装 PostgreSQL/Redis、无需安装 Node.js，仅需 **Python 3.11+** 即可在本机完整体验全平台：
 
 ```bash
-# 1. 创建 Python 3.11+ 虚拟环境并安装后端依赖
-cd section_2_finall_project/backend
-python3 -m venv .venv && source .venv/bin/activate
-pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
+# 1. 进入后端目录并创建独立 Python 虚拟环境
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
 
-# 2. 终端 A：启动模拟异构双集群（单进程同时拉起 6 个 L40S 模拟节点 + 2 个昇腾 910B1 模拟节点）
+# 2. 使用国内镜像安装精简后端依赖
+pip install --no-cache-dir -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
+```
+
+开启两个终端（均在 `backend/` 目录并激活 `.venv`）：
+
+```bash
+# 终端 A：启动单进程 8 端口异构双集群模拟器（6 个 L40S 节点 + 2 个昇腾 910B1 节点）
 python mock_upstream.py
+```
 
-# 3. 终端 B：启动誉天开放平台后端与预置前端（自动使用 SQLite + 内存限流 + dev_mock 配置）
+```bash
+# 终端 B：启动誉天开放平台后端与预置前端控制台（默认 SQLite + 内存限流 + dev_mock 配置）
 uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
-打开浏览器访问 **`http://127.0.0.1:8000`** 即可进入「誉天开放平台」控制台：
-- **一键体验账号**（已实名 + 初始 ¥50 余额）：`demo@yutian.ai` / `Demo123456`
+打开浏览器访问 **`http://127.0.0.1:8000`** 即可进入控制台：
+- **一键体验账号**（已实名、预充 ¥50 余额）：`demo@yutian.ai` / `Demo123456`
 - **管理员账号**：`admin@yutian.ai` / `Admin123456`
-- 或点击「注册新账号」亲自走一遍 **注册 → 实名认证 → 模拟扫码充值 → 创建 API Key → 在线 Playground 调试（含长文档缓存折价与昇腾深度思考流）→ 模拟节点宕机自动降级** 全流程！
-
----
-
-## 二、运行 7 大核心链路端到端自动化验收测试
-
-在模拟上游与平台后端均运行的状态下执行：
+- **运行全部 6 项端到端自动化验收测试**（新开终端 C）：
 
 ```bash
-cd section_2_finall_project/backend
+# 在模拟上游与后端均运行的状态下执行全链路验收（预计耗时 ~3 秒）
+cd backend && source .venv/bin/activate
 pytest -v tests/test_e2e_acceptance.py
 ```
 
-验收覆盖：实名认证 GB 11643 门禁、5 并发充值幂等、20 并发抢扣防负余额与账本守恒、长文档前缀缓存折价省钱、昇腾信创锁定与超长文本自动分流、主池双副本宕机自动降级、官方 `openai` Python SDK 流式调用及客户端断连退差归零。
+### OpenAI Python SDK 接入示例
+
+```python
+from openai import OpenAI
+
+# 仅需将 base_url 指向誉天开放平台，100% 兼容官方 OpenAI SDK
+client = OpenAI(
+    base_url="http://127.0.0.1:8000/v1",  # 云端生产请替换为 http://<CLOUD_HOST>:<PORT_9001>/v1
+    api_key="sk-yt-xxxxxxxxxxxxxxxxxxxx",  # 替换为在控制台签发的个人 API Key
+)
+
+# 1. 调用 NVIDIA L40S 通用问答主力池（超长输入携带 auto-scene 自动升级至 SGLang RAG 池）
+resp = client.chat.completions.create(
+    model="yutian-chat",
+    messages=[{"role": "user", "content": "请简述 PagedAttention 与前缀缓存的协同原理"}],
+    extra_headers={"X-Yutian-Policy": "auto-scene"},
+)
+print(resp.choices[0].message.content)
+
+# 2. 调用华为昇腾 910B1 百亿 MoE 深度思考专线（domestic-only 强制信创锁定，绝不溢出 N 卡）
+stream = client.chat.completions.create(
+    model="yutian-reasoner",
+    messages=[{"role": "user", "content": "对比 TP 与 EP 在 MoE 推理中的通信开销"}],
+    extra_headers={"X-Yutian-Policy": "domestic-only"},
+    stream=True,
+)
+for chunk in stream:
+    delta = chunk.choices[0].delta
+    if getattr(delta, "reasoning_content", None):
+        print(delta.reasoning_content, end="", flush=True)
+    if delta.content:
+        print(delta.content, end="", flush=True)
+```
 
 ---
 
-## 三、生产模式部署（PostgreSQL + Redis + 12 卡真机集群）
+## 六、配套 `52.x` 系列实战讲义
+
+本仓库 [`doc/`](./doc/) 目录同步归档了完整可逐行复现的课程实战文档（正文全部代码与当前仓库脚本逐字对齐，并附带真实终端回显与避坑清单）：
+
+| 文档编号 | 讲义标题与直达链接 | 对应阶段 | 状态 |
+|---|---|---|---|
+| **52.1** | [誉天开放平台：实验操作设计方案与实操步骤规划](./doc/52.1_誉天开放平台_实验操作设计方案与实操步骤规划.md) | 架构设计 | ✅ 已定稿 |
+| **52.2** | [容量定价核算、数据库建模与商业控制面开发](./doc/52.2_誉天开放平台_容量定价核算与零卡全栈开发_后端数据建模与商业控制面.md) | 阶段 0（上 · 0 卡） | ✅ 已实测定稿 |
+| **52.3** | [异构路由网关、缓存折价计费、前端集成与公网部署](./doc/52.3_誉天开放平台_零卡全栈开发_异构路由网关_折价计费与前端集成验收.md) | 阶段 0（下 · 0 卡） | ✅ 已实测定稿 |
+| **52.4** | [单卡 L40S 极速兜底池与 RAG 检索底座部署调优](./doc/52.4_誉天开放平台_阶段1A_单卡L40S极速池与RAG检索底座部署调优.md) | 阶段 1A（1×L40S） | ✅ 已真机定稿 |
+| **52.5** | 四卡 L40S 主力池 `Qwen3.8-27B`（vLLM + SGLang）正交调优 | 阶段 1B（4×L40S） | 🚧 待开卡实测 |
+| **52.6** | 四卡昇腾 910B1 百亿 MoE（`Qwen3-30B-A3B`）量化部署与跨集群隧道 | 阶段 1C（4×910B1） | 🚧 待开卡实测 |
+| **52.7** | 十二卡异构生产合体联调、故障演练与全链路验收交付 | 阶段 2（12 卡合体） | 🚧 待合体实测 |
+
+---
+
+## 七、工程目录结构
+
+```text
+yutian-open-platform/
+├── README.md                                  # 项目全景说明与快速上手指南
+├── docker-compose.yml                         # 生产容器编排（PostgreSQL 16 + Redis 7 + 平台服务）
+├── doc/                                       # 52.1 ~ 52.4 系列配套实战讲义备份
+├── infra/                                     # 【第一部分】异构推理底座运维、量化、隧道与压测套件
+│   ├── capacity_planner.py                    # 12 卡显存、KV 并发与每百万 Token 硬件成本核算
+│   ├── tunnel_bridge.sh                       # 跨集群 SSH 加密隧道保活守护（打通昇腾无公网 HTTP 限制）
+│   ├── tunnel.env.example                     # SSH 隧道参数模板（不含敏感密钥）
+│   ├── nvidia_l40s/                           # 1 卡 / 4 卡 / 8 卡 L40S 渐进式启动与语义自检脚本
+│   ├── ascend_910b1/                          # 4 卡 910B1 HCCL 体检、MindIE 2.3 / vLLM 启动与 W8A8 量化
+│   └── benchmark/                             # 统一压测套件、24 题质量回归、清单签发与 stage1a 原始 JSON
+├── backend/                                   # 【第二部分】誉天开放平台异步后端（逐行中文注释）
+│   ├── serve_gateway.sh                       # 云容器 :9001 单口常驻启停脚本（支持三套配置切换）
+│   ├── mock_upstream.py                       # 零卡 8 端口异构双集群模拟器（含缓存命中与故障注入）
+│   ├── configs/                               # clusters.{dev_mock,lab_small,prod_12gpu}.yaml
+│   ├── app/                                   # models / security / services(billing,router,ratelimit,kyc) / routers
+│   └── tests/test_e2e_acceptance.py           # 6 大商业与容灾链路端到端自动化验收套件
+└── frontend/                                  # 【预置前端】React 18 + TypeScript + Vite + Tailwind
+    ├── src/                                   # 7 大控制台页面完整源码
+    └── dist/                                  # 预构建静态产物（由 FastAPI 直接挂载，零 Node 运行）
+```
+
+---
+
+## 八、生产部署与跨集群互联
+
+### 模式 A：持久化云容器单口常驻（推荐用于弹性扩缩容 N 卡容器）
+
+在 N 卡容器内将网关常驻部署至固定公网映射端口 `:9001`，底层推理端口全部保持 `127.0.0.1` 不裸露公网：
 
 ```bash
-# 1. 在 8×L40S 主机一键拉起全 4 池 6 实例（端口 8001~8006）
+# 1. 启动 8×L40S 全 4 池 6 实例（自动执行跨卡并行、GPU 6 串行防竞态与启动后语义自检）
 bash infra/nvidia_l40s/serve_8gpu_prod.sh start
 
-# 2. 在 4×昇腾 910B1 主机一键拉起 MindIE 2.3 双活 MoE 副本（端口 8101~8102）
+# 2. 在 4×昇腾 910B1 主机启动 MindIE 2.3 双活 MoE 副本（监听 8101/8102）
 bash infra/ascend_910b1/serve_4npu_moe_mindie.sh dual_tp2
 
-# 3. 在网关所在主机配置 SSH 加密隧道，安全映射昇腾容器端口至本地 127.0.0.1:8101/8102
+# 3. 在网关所在主机建立 SSH 加密隧道，将昇腾 8101/8102 安全映射至本地回环
 cp infra/tunnel.env.example infra/tunnel.env
-# 填入真实 SSH 密钥与主机信息后启动保活守护
+# 编辑 infra/tunnel.env 填入 SSH 连接信息与私钥路径后启动保活守护
 bash infra/tunnel_bridge.sh start
 
-# 4. 使用 Docker Compose 拉起生产级 PostgreSQL 16 + Redis 7 + 誉天开放平台
+# 4. 启动誉天开放平台生产网关（监听 0.0.0.0:9001，外部通过平台映射端口访问）
+bash backend/serve_gateway.sh start prod_12gpu
+```
+
+### 模式 B：Docker Compose 生产集群（PostgreSQL 16 + Redis 7）
+
+```bash
+# 在支持 Docker 的独立网关服务器上拉起 PostgreSQL 行级锁 + Redis 分布式限流 + 平台全栈
 CLUSTERS_CONFIG=configs/clusters.prod_12gpu.yaml docker compose up -d --build
 ```
 
 ---
 
-## 四、前端二次开发（可选，仅定制页面时需要）
+<details>
+<summary><strong>进阶说明：前端二次开发与本地热更新（仅定制页面时需要）</strong></summary>
 
-讲课与后端集成时**无需执行此步**（已预编译 `frontend/dist/`）。如需二次定制页面：
+常规后端教学、压测与部署**无需执行以下步骤**（仓库已内置最新编译好的 `frontend/dist/`）。如需二次开发或定制页面样式：
 
 ```bash
-cd section_2_finall_project/frontend
+# 进入前端源码目录安装依赖（需 Node.js 18+）
+cd frontend
 npm install
-npm run dev      # 本地热更新开发 (:5173 自动代理后端 :8000)
-npm run build    # 重新生成静态产物至 frontend/dist/
+
+# 启动本地热更新开发服务器（:5173 自动反向代理后端 :8000）
+npm run dev
+
+# 定制完成后重新生成静态产物至 frontend/dist/ 交由 FastAPI 托管
+npm run build
 ```
+
+</details>
