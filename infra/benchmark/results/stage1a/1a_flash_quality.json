@@ -1,0 +1,29 @@
+{
+  "label": "l40s-flash-fp8",
+  "model": "qwen3-8b-fp8",
+  "passed": 20,
+  "total": 24,
+  "accuracy_pct": 83.3,
+  "misses": [
+    {
+      "id": 9,
+      "expected": "5",
+      "got": "100"
+    },
+    {
+      "id": 19,
+      "expected": "10",
+      "got": "二分查找在包含 $ n $ 个元素的有序数组中，最多比较次数为：\n\n$$\n\\lfloor \\log_2 n \\"
+    },
+    {
+      "id": 21,
+      "expected": "40",
+      "got": "38"
+    },
+    {
+      "id": 22,
+      "expected": "15",
+      "got": "155"
+    }
+  ]
+}

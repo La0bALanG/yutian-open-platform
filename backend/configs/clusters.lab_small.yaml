@@ -1,0 +1,74 @@
+# 誉天开放平台 — 轻量课堂演示配置（少量卡：例如 1~2×L40S + 2×昇腾 910B1）
+version: "1.0"
+pricing_currency: "CNY"
+env_mode: "lab_small"
+
+models:
+  yutian-chat:
+    display_name: "Yutian-Chat（课堂轻量通用池 · L40S）"
+    description: "少量卡演示模式下的 NVIDIA L40S 通用问答服务"
+    scene: "general_chat"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 1.50
+    price_cache_hit_per_m: 0.35
+    price_output_per_m: 4.00
+    max_context_tokens: 32768
+    supports_reasoning: false
+    primary_pool: "nv-chat-pool"
+    fallback_pool: "ascend-moe-pool"
+
+  yutian-rag-long:
+    display_name: "Yutian-RAG-Long（长文本知识库 · L40S）"
+    description: "少量卡演示模式复用 L40S 长文推理池"
+    scene: "long_rag"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 2.00
+    price_cache_hit_per_m: 0.25
+    price_output_per_m: 5.00
+    max_context_tokens: 32768
+    supports_reasoning: false
+    primary_pool: "nv-chat-pool"
+    fallback_pool: "ascend-moe-pool"
+
+  yutian-reasoner:
+    display_name: "Yutian-Reasoner（昇腾 910B1 国产算力池）"
+    description: "华为昇腾 910B1 MindIE 2.3 推理服务（经 SSH 加密隧道接入）"
+    scene: "reasoning_domestic"
+    cluster_affinity: "ascend-910b1"
+    domestic_compliant: true
+    price_input_per_m: 1.80
+    price_cache_hit_per_m: 0.45
+    price_output_per_m: 5.50
+    max_context_tokens: 32768
+    supports_reasoning: true
+    primary_pool: "ascend-moe-pool"
+    fallback_pool: "nv-chat-pool"
+
+pools:
+  nv-chat-pool:
+    cluster: "nvidia-l40s"
+    display_name: "NVIDIA L40S 课堂演示池"
+    routing_strategy: "least_inflight"
+    endpoints:
+      - id: "l40s-lab-0"
+        base_url: "http://127.0.0.1:8001"
+        upstream_model: "qwen3-8b"
+        engine: "vllm"
+        devices: "GPU 0"
+        max_inflight: 64
+        timeout_sec: 120
+
+  ascend-moe-pool:
+    cluster: "ascend-910b1"
+    display_name: "华为昇腾 910B1 课堂演示池（SSH 隧道）"
+    routing_strategy: "least_inflight"
+    endpoints:
+      - id: "npu-lab-0"
+        base_url: "http://127.0.0.1:8101"
+        upstream_model: "qwen3-30b-a3b"
+        engine: "mindie"
+        devices: "NPU 0,1 (HCCS)"
+        max_inflight: 48
+        timeout_sec: 180

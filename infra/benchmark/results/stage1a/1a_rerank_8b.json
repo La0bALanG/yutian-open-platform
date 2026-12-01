@@ -1,0 +1,12 @@
+{
+  "mode": "rerank",
+  "label": "l40s-rerank-8b-tpl",
+  "requests": 100,
+  "docs_per_req": 4,
+  "qps": 73.8,
+  "p50_ms": 780.84,
+  "p99_ms": 1341.81,
+  "top_doc_index": 2,
+  "top_score": 0.9889,
+  "lowest_score": 0.0
+}

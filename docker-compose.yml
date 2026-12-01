@@ -1,0 +1,60 @@
+# 誉天开放平台 — 生产模式一键编排（PostgreSQL 16 + Redis 7 + 平台后端与预置前端）
+# 启动命令：docker compose up -d --build
+# 说明：
+#   - 采用 network_mode 或 extra_hosts(host.docker.internal) 访问宿主机上的 8×L40S 推理端口与 SSH 隧道映射的昇腾端口
+#   - 切换真机生产配置请将 CLUSTERS_CONFIG 改为 configs/clusters.prod_12gpu.yaml
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: yutian-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: yutian
+      POSTGRES_PASSWORD: yutian_prod_password
+      POSTGRES_DB: yutian_platform
+    ports:
+      - "5432:5432"
+    volumes:
+      - yutian_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yutian -d yutian_platform"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: yutian-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  platform:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: yutian-open-platform
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgresql+asyncpg://yutian:yutian_prod_password@postgres:5432/yutian_platform"
+      REDIS_URL: "redis://redis:6379/0"
+      CLUSTERS_CONFIG: "${CLUSTERS_CONFIG:-configs/clusters.prod_12gpu.yaml}"
+      JWT_SECRET: "${JWT_SECRET:-change-this-secret-to-32-random-chars}"
+      KYC_AUTO_APPROVE: "${KYC_AUTO_APPROVE:-true}"
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+volumes:
+  yutian_pg_data:

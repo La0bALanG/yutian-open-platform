@@ -1,0 +1,8 @@
+{
+  "mode": "embed",
+  "label": "l40s-mixed-embed",
+  "requests": 100,
+  "qps": 90.7,
+  "p50_ms": 1007.89,
+  "p99_ms": 1078.64
+}

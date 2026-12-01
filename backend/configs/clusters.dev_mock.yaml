@@ -1,0 +1,182 @@
+# 誉天开放平台 — 零卡本地联调配置（对接 backend/mock_upstream.py 模拟 8×L40S + 4×昇腾 910B1）
+version: "1.0"
+pricing_currency: "CNY"
+env_mode: "dev_mock"
+
+models:
+  yutian-chat:
+    display_name: "Yutian-Chat（通用问答主力 · Qwen3.8-27B FP8）"
+    description: "部署于 NVIDIA L40S 通用问答双活池，vLLM + Chunked Prefill 512 护航低延迟对话"
+    scene: "general_chat"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 1.50
+    price_cache_hit_per_m: 0.35
+    price_output_per_m: 4.00
+    max_context_tokens: 32768
+    supports_reasoning: false
+    primary_pool: "nv-chat-pool"
+    fallback_pool: "nv-flash-pool"
+
+  yutian-rag-long:
+    display_name: "Yutian-RAG-Long（长文本知识库 · 128K 上下文）"
+    description: "部署于 NVIDIA L40S 长文专享池，SGLang RadixAttention 极致前缀复用，命中享 1/8 折价"
+    scene: "long_rag"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 2.00
+    price_cache_hit_per_m: 0.25
+    price_output_per_m: 5.00
+    max_context_tokens: 131072
+    supports_reasoning: false
+    primary_pool: "nv-rag-pool"
+    fallback_pool: "nv-chat-pool"
+
+  yutian-reasoner:
+    display_name: "Yutian-Reasoner（昇腾百亿 MoE 深度思考 · Qwen3-30B-A3B）"
+    description: "部署于华为昇腾 910B1 4 卡 HCCS 集群，MindIE 2.3 ATB 静态图双活，支持思考流与国产信创合规"
+    scene: "reasoning_domestic"
+    cluster_affinity: "ascend-910b1"
+    domestic_compliant: true
+    price_input_per_m: 1.80
+    price_cache_hit_per_m: 0.45
+    price_output_per_m: 5.50
+    max_context_tokens: 65536
+    supports_reasoning: true
+    primary_pool: "ascend-moe-pool"
+    fallback_pool: "nv-chat-pool"
+
+  yutian-flash:
+    display_name: "Yutian-Flash（极速轻量 · Qwen3-8B FP8）"
+    description: "单卡 L40S 极速高并发档位，兼作通用问答池过载或故障时的自动降级兜底"
+    scene: "fast_light"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 0.40
+    price_cache_hit_per_m: 0.10
+    price_output_per_m: 1.20
+    max_context_tokens: 32768
+    supports_reasoning: false
+    primary_pool: "nv-flash-pool"
+    fallback_pool: null
+
+  yutian-embed:
+    display_name: "Yutian-Embed（RAG 向量检索 · Qwen3-Embedding-8B）"
+    description: "单卡 L40S 0.44 显存硬隔离托管，4096 维向量化，提供 OpenAI 兼容 /v1/embeddings 接口"
+    scene: "rag_embed"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 0.15
+    price_cache_hit_per_m: 0.15
+    price_output_per_m: 0.00
+    max_context_tokens: 8192
+    supports_reasoning: false
+    primary_pool: "nv-embed-pool"
+    fallback_pool: null
+
+  yutian-rerank:
+    display_name: "Yutian-Rerank（RAG 精排重打分 · Qwen3-Reranker-8B）"
+    description: "单卡 L40S 0.44 显存硬隔离托管（含 chat_template 适配器），提供 /v1/rerank 文档相关性精排接口"
+    scene: "rag_rerank"
+    cluster_affinity: "nvidia-l40s"
+    domestic_compliant: false
+    price_input_per_m: 0.20
+    price_cache_hit_per_m: 0.20
+    price_output_per_m: 0.00
+    max_context_tokens: 8192
+    supports_reasoning: false
+    primary_pool: "nv-rerank-pool"
+    fallback_pool: null
+
+pools:
+  nv-chat-pool:
+    cluster: "nvidia-l40s"
+    display_name: "NVIDIA L40S 通用问答双活池 (4×L40S = 2×TP2)"
+    routing_strategy: "prefix_hash"
+    endpoints:
+      - id: "l40s-chat-tp2-a"
+        base_url: "http://127.0.0.1:9101"
+        upstream_model: "qwen3.8-27b-fp8"
+        engine: "vllm"
+        devices: "GPU 0,1"
+        max_inflight: 64
+        timeout_sec: 120
+      - id: "l40s-chat-tp2-b"
+        base_url: "http://127.0.0.1:9102"
+        upstream_model: "qwen3.8-27b-fp8"
+        engine: "vllm"
+        devices: "GPU 2,3"
+        max_inflight: 64
+        timeout_sec: 120
+
+  nv-rag-pool:
+    cluster: "nvidia-l40s"
+    display_name: "NVIDIA L40S 长文本 RAG 专享池 (2×L40S TP2)"
+    routing_strategy: "prefix_hash"
+    endpoints:
+      - id: "l40s-rag-tp2"
+        base_url: "http://127.0.0.1:9103"
+        upstream_model: "qwen3.8-27b-fp8"
+        engine: "sglang"
+        devices: "GPU 4,5"
+        max_inflight: 48
+        timeout_sec: 180
+
+  nv-embed-pool:
+    cluster: "nvidia-l40s"
+    display_name: "NVIDIA L40S Embedding-8B 检索池 (GPU 6 0.44)"
+    routing_strategy: "least_inflight"
+    endpoints:
+      - id: "l40s-embed-1p"
+        base_url: "http://127.0.0.1:9104"
+        upstream_model: "yutian-embed"
+        engine: "vllm"
+        devices: "GPU 6 (44%)"
+        max_inflight: 100
+        timeout_sec: 30
+
+  nv-rerank-pool:
+    cluster: "nvidia-l40s"
+    display_name: "NVIDIA L40S Reranker-8B 精排池 (GPU 6 0.44)"
+    routing_strategy: "least_inflight"
+    endpoints:
+      - id: "l40s-rerank-1p"
+        base_url: "http://127.0.0.1:9105"
+        upstream_model: "yutian-rerank"
+        engine: "vllm"
+        devices: "GPU 6 (44%)"
+        max_inflight: 100
+        timeout_sec: 30
+
+  nv-flash-pool:
+    cluster: "nvidia-l40s"
+    display_name: "NVIDIA L40S 极速兜底池 (1×L40S)"
+    routing_strategy: "least_inflight"
+    endpoints:
+      - id: "l40s-flash-1p"
+        base_url: "http://127.0.0.1:9106"
+        upstream_model: "qwen3-8b-fp8"
+        engine: "vllm"
+        devices: "GPU 7"
+        max_inflight: 96
+        timeout_sec: 60
+
+  ascend-moe-pool:
+    cluster: "ascend-910b1"
+    display_name: "华为昇腾 910B1 百亿 MoE 双活池 (4×910B1 = 2×TP2 HCCS)"
+    routing_strategy: "prefix_hash"
+    endpoints:
+      - id: "npu-moe-tp2-a"
+        base_url: "http://127.0.0.1:9201"
+        upstream_model: "qwen3-30b-a3b"
+        engine: "mindie"
+        devices: "NPU 0,1 (HCCS)"
+        max_inflight: 48
+        timeout_sec: 180
+      - id: "npu-moe-tp2-b"
+        base_url: "http://127.0.0.1:9202"
+        upstream_model: "qwen3-30b-a3b"
+        engine: "mindie"
+        devices: "NPU 2,3 (HCCS)"
+        max_inflight: 48
+        timeout_sec: 180

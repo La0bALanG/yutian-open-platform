@@ -1,0 +1,36 @@
+# macOS 与外接盘系统垃圾文件
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+
+# Python 运行缓存、测试缓存与虚拟环境
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+
+# 前端依赖目录（注意：frontend/dist/ 刻意保留入库，供零 Node 环境开箱运行）
+frontend/node_modules/
+
+# 运行时数据、本地数据库、日志与进程 PID
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.pid
+backend/data/
+backend/logs/
+infra/logs/
+
+# 本地敏感环境变量与 SSH 隧道私钥配置（严禁入库）
+.env
+backend/.env
+infra/tunnel.env
+*.pem
+*.key
