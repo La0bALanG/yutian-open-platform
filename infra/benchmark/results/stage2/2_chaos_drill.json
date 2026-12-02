@@ -1,0 +1,105 @@
+{
+  "phases": {
+    "init": {
+      "baseline_healthy": "8/8",
+      "wallet": {
+        "available_balance": 50.0,
+        "frozen_balance": 0.0,
+        "total_recharged": 50.0,
+        "total_spent": 0.0,
+        "conservation_diff": 0.0
+      }
+    },
+    "single_replica": {
+      "endpoint_health": {
+        "l40s-chat-tp2-a": true,
+        "l40s-chat-tp2-b": false,
+        "l40s-rag-tp2": true,
+        "l40s-embed-1p": true,
+        "l40s-rerank-1p": true,
+        "l40s-flash-1p": true,
+        "npu-moe-tp2-a": true,
+        "npu-moe-tp2-b": false
+      },
+      "nv_chat_hits": {
+        "l40s-chat-tp2-a": 4
+      },
+      "ascend_reasoner_hits": {
+        "npu-moe-tp2-a": 4
+      },
+      "fallback_triggered": false,
+      "wallet": {
+        "available_balance": 49.999095,
+        "frozen_balance": 0.0,
+        "total_recharged": 50.0,
+        "total_spent": 0.000905,
+        "conservation_diff": 0.0
+      }
+    },
+    "nv_pool_fallback": {
+      "requested_model": "yutian-chat",
+      "routed_pool": "nv-flash-pool",
+      "routed_endpoint": "l40s-flash-1p",
+      "x_yutian_fallback": "true",
+      "cost_cny": 7.2e-05,
+      "wallet": {
+        "available_balance": 49.999023,
+        "frozen_balance": 0.0,
+        "total_recharged": 50.0,
+        "total_spent": 0.000977,
+        "conservation_diff": 0.0
+      }
+    },
+    "ascend_net_cut": {
+      "endpoint_health": {
+        "l40s-chat-tp2-a": true,
+        "l40s-chat-tp2-b": true,
+        "l40s-rag-tp2": true,
+        "l40s-embed-1p": true,
+        "l40s-rerank-1p": true,
+        "l40s-flash-1p": true,
+        "npu-moe-tp2-a": false,
+        "npu-moe-tp2-b": false
+      },
+      "default_cross_cluster_fallback": {
+        "status_code": 200,
+        "routed_cluster": "nvidia-l40s",
+        "routed_pool": "nv-chat-pool",
+        "routed_endpoint": "l40s-chat-tp2-b",
+        "x_yutian_fallback": "true"
+      },
+      "domestic_only_strict_reject": {
+        "status_code": 503,
+        "detail": "昇腾国产化合规池当前无可用健康节点（domestic-only 策略禁止溢出至 N 卡）",
+        "zero_charge_verified": true
+      },
+      "wallet": {
+        "available_balance": 49.998963,
+        "frozen_balance": 0.0,
+        "total_recharged": 50.0,
+        "total_spent": 0.001037,
+        "conservation_diff": 0.0
+      }
+    },
+    "recovery": {
+      "recovered_healthy": "8/8",
+      "nv_back_to_primary": {
+        "pool": "nv-chat-pool",
+        "endpoint": "l40s-chat-tp2-a",
+        "fallback": "false"
+      },
+      "ascend_back_to_primary": {
+        "pool": "ascend-moe-pool",
+        "endpoint": "npu-moe-tp2-a",
+        "fallback": "false"
+      },
+      "wallet": {
+        "available_balance": 49.998717,
+        "frozen_balance": 0.0,
+        "total_recharged": 50.0,
+        "total_spent": 0.001283,
+        "conservation_diff": 0.0
+      }
+    }
+  }
+}

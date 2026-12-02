@@ -15,6 +15,7 @@
   <img alt="Ascend" src="https://img.shields.io/badge/Ascend%20910B1-MindIE%202.3-DC2626?style=flat-square" />
   <img alt="OpenAI Compatible" src="https://img.shields.io/badge/API-OpenAI%20Compatible-10B981?style=flat-square" />
   <img alt="E2E Tests" src="https://img.shields.io/badge/E2E%20Acceptance-6%2F6%20Passing-16A34A?style=flat-square" />
+  <img alt="12-GPU Prod" src="https://img.shields.io/badge/12%E5%8D%A1%E5%BC%82%E6%9E%84%E5%90%88%E4%BD%93-8%2F8%20Verified-059669?style=flat-square" />
 </p>
 
 <p>
@@ -158,6 +159,17 @@ flowchart TB
 | **`msModelSlim` `W8A8_DYNAMIC` 量化 & `vllm-ascend` 横评** | 权重 `57 → 30 GB`（单卡 HBM **`29.21 → 15.67 GB`，-46.4%**），单副本 KV 池从 `355K` 扩至 **`665K tok`（+87.1%，4 卡 `1.33M`）**；24 题质量 **`23/24（95.8%）`** 零退化；双活 `C=128` 达 `2,973.3 t/s`；同卡 `TP=2` 横评中 MindIE 2.3 领先开源 `vllm-ascend 0.11`（`443.3 t/s`）达 **3.56×～5.36×** 且原生回传 `cached_tokens` | 规避 128 专家稀疏路由 `act_method=3` 漏激活崩溃，改用 `act_method=1` + `calib_data=[]` 免校准量化（保护 48 层 `mlp.gate` 与 `lm_head`）并在 `config.json` 双写 `quantize`/`attn_quantize="w8a8_dynamic"` |
 | **SSH 加密隧道 + 双活容灾 + `domestic-only` 实机验收** | `tunnel_bridge.sh` 稳定映射本地 `:8101/:8102` 探活两副本；6.9K 信创长文 Turn 1 `¥0.012689` → Turn 2 **`¥0.003558`**（1/4 折价立省 **`¥0.009158`**）；停副本 B 后连续 3 笔请求 100% 无感切流副本 A；全停后 `domestic-only` 严格返回 `503` 绝不溢出；账本守恒 `frozen_balance=0.0` | 在 `tunnel_bridge.sh` 中补全 `-o UserKnownHostsFile=/dev/null`，根治云端昇腾重建指纹变更触发 OpenSSH 静默禁用端口转发的线上隐坑 |
 
+### 4.5 阶段 2（8×L40S + 4×华为昇腾 910B1 十二卡终极合体）— 已完成
+
+原始全链路验收、峰值优化前后 A/B 对照与混沌演练 JSON 已全部归档至 [`infra/benchmark/results/stage2/`](./infra/benchmark/results/stage2/)（4 份，全项目累计 **47 份真机实测 JSON 证据**）：
+
+| 实测场景 | 核心实测指标 | 沉淀进生产代码的关键加固 |
+|---|---|---|
+| **12 卡 6 池 8 副本合体冷启与显存账本** | 8×L40S（双 NUMA 4+4 `PIX` 拓扑）162s 全 6 实例就绪并通过语义自检（Reranker `0.9682 vs 0.000010`）；4×910B1 `dual_tp2_w8a8` 405s 冷盘双活就绪；12 卡总显存占用 `527.6 / 615.9 GiB` 零 OOM；8×L40S 经 SSH 隧道跨云探活 910B1 仅 **`61～65 ms`** | `tunnel_bridge.sh` 升级纯 Bash `/dev/tcp` 端口探测兼容精简容器；`serve_4npu_moe_mindie.sh` 冷启动等待扩至 `600 s` |
+| **全链路验收 + 72 路全池混跑（`stage2_acceptance.py`）** | Part A/B/C 全 6 模型、5 级路由与官方 `openai` SDK 100% 通过（16K SGLang 提速 **13.6×** 直省 **87.1%** 成本、`auto-scene` 25K 自动升池、Rerank `0.9992 vs 0.000001`）；72 路同时压满 12 卡在 `20.76 s` 内完成 **`360/360`（0 错误）**，双活精准 `32:32` 均衡，全局缓存命中 **`81.6%`**，实扣 `¥0.426866` / 缓存直省 **`¥0.682924`**（3.85 折），账本误差 `0.0` | `openai_proxy.py` 升级为 **先原子结算落盘、再吐 `[DONE]` 哨兵**（消灭微秒级冻结残影，实现流式读后即见强一致） |
+| **216 路峰值压测与高并发加固 A/B 对照** | 加固前 64 路跨云隧道并发触发 `3s` 探活超时误熔断（59 笔 503）；加固后复测 **`432/432`（100.0%，0 错误）**，跨云昇腾吞吐 **+31.7%**（TTFT P50 **-34.1%**），四池并行峰值聚合吞吐达 **`4,400.4 tok/s`**，复式账本 `frozen=0.0 / diff=0.0` | `router_engine.py` 探活调优为 `read=6s/connect=2s` 并对 `inflight > 0` 节点豁免读超时误熔断；`openai_proxy.py` 引入全局 `400` 并发 Keep-Alive 连接池 |
+| **四阶段混沌容灾演练 + 公网浏览器联调** | 双集群单副本（`:8002` + `:8102`）强杀零中断切流；`nv-chat-pool` 全挂自动降级 `nv-flash-pool`（`Fallback=true`）；`tunnel_bridge.sh stop` 拔网线后 `default` 跨集群降级 N 卡、`domestic-only` 严守 **`HTTP 503`** 且零扣费；重连隧道后 `8/8` 自动自愈回流；公网浏览器实测总览、8/8 拓扑与 Playground 昇腾流式（TTFT `202 ms`）全通 | 修复前端 `ApiKeysPage.tsx` / `ClustersDocsPage.tsx` 在 HTTP 非安全上下文下剪贴板复制降级兼容并重编 `frontend/dist` |
+
 ---
 
 ## 五、快速上手（零卡 30 秒体验）
@@ -245,7 +257,7 @@ for chunk in stream:
 | **52.4** | [单卡 L40S 极速兜底池与 RAG 检索底座部署调优](./doc/52.4_誉天开放平台_阶段1A_单卡L40S极速池与RAG检索底座部署调优.md) | 阶段 1A（1×L40S） | ✅ 已真机定稿 |
 | **52.5** | [四卡 L40S 主力池 `Qwen3.8-27B`（vLLM 与 SGLang）正交调优](./doc/52.5_誉天开放平台_阶段1B_四卡L40S主力池vLLM与SGLang正交调优.md) | 阶段 1B（4×L40S） | ✅ 已真机定稿 |
 | **52.6** | [四卡昇腾 910B1 百亿 MoE（`Qwen3-30B-A3B`）量化部署与跨集群隧道](./doc/52.6_誉天开放平台_阶段1C_四卡昇腾910B1百亿MoE量化部署与跨集群隧道.md) | 阶段 1C（4×910B1） | ✅ 已真机定稿 |
-| **52.7** | 十二卡异构生产合体联调、故障演练与全链路验收交付 | 阶段 2（12 卡合体） | 🚧 待合体实测 |
+| **52.7** | [十二卡异构生产合体联调、混沌容灾与全链路验收](./doc/52.7_誉天开放平台_阶段2_十二卡异构生产合体联调与全链路验收.md) | 阶段 2（12 卡合体） | ✅ 已真机定稿 |
 
 ---
 
@@ -255,14 +267,14 @@ for chunk in stream:
 yutian-open-platform/
 ├── README.md                                  # 项目全景说明与快速上手指南
 ├── docker-compose.yml                         # 生产容器编排（PostgreSQL 16 + Redis 7 + 平台服务）
-├── doc/                                       # 52.1 ~ 52.6 系列配套实战讲义备份
+├── doc/                                       # 52.1 ~ 52.7 全套七册配套实战讲义同步备份
 ├── infra/                                     # 【第一部分】异构推理底座运维、量化、隧道与压测套件
 │   ├── capacity_planner.py                    # 12 卡显存、KV 并发与每百万 Token 硬件成本核算
-│   ├── tunnel_bridge.sh                       # 跨集群 SSH 加密隧道保活守护（打通昇腾无公网 HTTP 限制）
+│   ├── tunnel_bridge.sh                       # 跨集群 SSH 加密隧道保活守护（/dev/tcp 零依赖探测）
 │   ├── tunnel.env.example                     # SSH 隧道参数模板（不含敏感密钥）
 │   ├── nvidia_l40s/                           # 1 卡 / 4 卡 / 8 卡 L40S 渐进式启动与语义自检脚本
 │   ├── ascend_910b1/                          # 4 卡 910B1 HCCL 体检、MindIE 2.3 / vLLM 启动与 W8A8 量化
-│   └── benchmark/                             # 统一压测套件、24 题质量回归、清单签发与 stage1a/1b/1c 原始 JSON
+│   └── benchmark/                             # 压测套件、质量回归、12 卡全链路验收、混沌探针与 47 份真机 JSON
 ├── backend/                                   # 【第二部分】誉天开放平台异步后端（逐行中文注释）
 │   ├── serve_gateway.sh                       # 云容器 :9001 单口常驻启停脚本（支持三套配置切换）
 │   ├── mock_upstream.py                       # 零卡 8 端口异构双集群模拟器（含缓存命中与故障注入）
@@ -270,7 +282,7 @@ yutian-open-platform/
 │   ├── app/                                   # models / security / services(billing,router,ratelimit,kyc) / routers
 │   └── tests/test_e2e_acceptance.py           # 6 大商业与容灾链路端到端自动化验收套件
 └── frontend/                                  # 【预置前端】React 18 + TypeScript + Vite + Tailwind
-    ├── src/                                   # 7 大控制台页面完整源码
+    ├── src/                                   # 7 大控制台页面完整源码（兼容公网 HTTP 剪贴板降级）
     └── dist/                                  # 预构建静态产物（由 FastAPI 直接挂载，零 Node 运行）
 ```
 
@@ -286,8 +298,8 @@ yutian-open-platform/
 # 1. 启动 8×L40S 全 4 池 6 实例（自动执行跨卡并行、GPU 6 串行防竞态与启动后语义自检）
 bash infra/nvidia_l40s/serve_8gpu_prod.sh start
 
-# 2. 在 4×昇腾 910B1 主机启动 MindIE 2.3 双活 MoE 副本（监听 8101/8102）
-bash infra/ascend_910b1/serve_4npu_moe_mindie.sh dual_tp2
+# 2. 在 4×昇腾 910B1 主机启动 MindIE 2.3 双活 W8A8 MoE 副本（监听 8101/8102，1.33M KV 容量）
+bash infra/ascend_910b1/serve_4npu_moe_mindie.sh dual_tp2_w8a8
 
 # 3. 在网关所在主机建立 SSH 加密隧道，将昇腾 8101/8102 安全映射至本地回环
 cp infra/tunnel.env.example infra/tunnel.env
@@ -296,6 +308,9 @@ bash infra/tunnel_bridge.sh start
 
 # 4. 启动誉天开放平台生产网关（监听 0.0.0.0:9001，外部通过平台映射端口访问）
 bash backend/serve_gateway.sh start prod_12gpu
+
+# 5. 一键执行 12 卡全链路验收与 72 路全池异构混跑压测
+python infra/benchmark/stage2_acceptance.py --base-url http://127.0.0.1:9001
 ```
 
 ### 模式 B：Docker Compose 生产集群（PostgreSQL 16 + Redis 7）

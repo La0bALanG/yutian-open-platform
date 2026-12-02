@@ -88,7 +88,7 @@ start_cluster_tunnel() {
       echo "[$(date '+%F %T')] ${name} 隧道断开，3 秒后自动重连..."
       sleep 3
     done
-  ) >"${log_file}" 2>&1 &
+  ) >"${log_file}" 2>&1 </dev/null &
 
   local guard_pid=$!
   echo "${guard_pid}" >"${pid_file}"
@@ -124,7 +124,8 @@ show_status() {
   done
   echo "--- 本地映射端口探活（127.0.0.1） ---"
   for p in ${ASCEND_FORWARD_PORTS} ${NVIDIA_FORWARD_PORTS}; do
-    if nc -z 127.0.0.1 "${p}" 2>/dev/null; then
+    # 使用 Bash 内置 /dev/tcp 探测监听状态，不依赖容器是否预装 nc/netcat
+    if (echo >/dev/tcp/127.0.0.1/"${p}") 2>/dev/null; then
       echo "  127.0.0.1:${p} -> LISTENING"
     fi
   done

@@ -75,7 +75,19 @@ for chunk in stream:
   }
 
   const copyText = async (id: string, txt: string) => {
-    await navigator.clipboard.writeText(txt)
+    // 兼容公网 HTTP 非安全上下文：navigator.clipboard 不可用时降级使用隐藏 textarea 复制
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(txt)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = txt
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
     setCopiedId(id)
     setTimeout(() => setCopiedId(''), 1800)
   }

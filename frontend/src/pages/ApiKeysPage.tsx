@@ -61,7 +61,19 @@ export const ApiKeysPage: React.FC<Props> = ({ user, onUseKeyInPlayground, onNav
   }
 
   const copyPlain = async (val: string) => {
-    await navigator.clipboard.writeText(val)
+    // 兼容公网 HTTP 非安全上下文（navigator.clipboard 仅在 HTTPS/localhost 下可用，自动降级 textarea 复制）
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(val)
+    } else {
+      const ta = document.createElement('textarea')
+      ta.value = val
+      ta.style.position = 'fixed'
+      ta.style.opacity = '0'
+      document.body.appendChild(ta)
+      ta.select()
+      document.execCommand('copy')
+      document.body.removeChild(ta)
+    }
     setCopied(true)
     setTimeout(() => setCopied(false), 2000)
   }

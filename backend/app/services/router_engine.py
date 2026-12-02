@@ -161,8 +161,8 @@ class HeterogeneousRouter:
         endpoints = [ep for pool in self.pools.values() for ep in pool.endpoints]  # 展平收集所有推理池下的物理节点
         if not endpoints:  # 未配置任何节点时直接跳过
             return
-        # 复用单个短超时异步客户端并禁用系统代理（trust_env=False），防止内网探测走代理失败
-        async with httpx.AsyncClient(timeout=httpx.Timeout(3.0, connect=1.5), trust_env=False) as client:
+        # 复用单个短建连、宽读超时的异步客户端（connect=2.0s 保障断网/宕机秒级识别，read=6.0s 避免满载跨云隧道或 SGLang /health 误超时）
+        async with httpx.AsyncClient(timeout=httpx.Timeout(6.0, connect=2.0), trust_env=False) as client:
             await asyncio.gather(*(self._probe_one(client, ep) for ep in endpoints))  # 并发探测所有副本，总耗时取决于最慢单节点
 
     async def _probe_one(self, client: httpx.AsyncClient, ep: EndpointRuntime) -> None:
@@ -178,7 +178,12 @@ class HeterogeneousRouter:
                 ep.last_error = ""  # 清空历史错误信息
             else:  # 返回 503/500 等非 200 状态视为探活失败
                 self._mark_probe_failure(ep, f"HTTP {resp.status_code}")
-        except Exception as exc:  # 建连超时、拒绝连接等网络异常同样计入失败
+        except httpx.ReadTimeout:  # 高并发重载下仅发生读超时且仍有活跃在途请求时，豁免误熔断（防止探活自杀）
+            if ep.inflight > 0 and ep.healthy:
+                ep.last_error = "busy_probe_read_timeout(exempt)"
+            else:
+                self._mark_probe_failure(ep, "ReadTimeout")
+        except Exception as exc:  # 建连超时、拒绝连接等真实断链异常立即计入失败，保障故障秒级摘除
             self._mark_probe_failure(ep, str(exc)[:120])
         ep.last_checked_at = time.time()  # 无论成败均刷新最近检测时间戳
 

@@ -1,0 +1,90 @@
+{
+  "concurrency": 216,
+  "total_requests": 432,
+  "ok": 373,
+  "err": 59,
+  "wall_sec": 27.03,
+  "total_prompt_tokens": 29181,
+  "total_completion_tokens": 95488,
+  "agg_output_tok_s_global_wall": 3532.7,
+  "agg_output_tok_s_concurrent_sum": 3883.1,
+  "agg_total_tok_s_global_wall": 4612.2,
+  "pools": {
+    "yutian-chat": {
+      "ok": 128,
+      "err": 0,
+      "fallback_cnt": 0,
+      "prompt_tokens": 9708,
+      "completion_tokens": 32768,
+      "pool_wall_sec": 27.03,
+      "pool_out_tok_s": 1212.3,
+      "wall_contrib_out_tok_s": 1212.3,
+      "ttft_p50_ms": 1878.52,
+      "ttft_p95_ms": 3473.33,
+      "lat_p50_ms": 12971.61,
+      "lat_p95_ms": 14038.12,
+      "endpoints": {
+        "l40s-chat-tp2-b": 32,
+        "l40s-chat-tp2-a": 96
+      }
+    },
+    "yutian-rag-long": {
+      "ok": 48,
+      "err": 0,
+      "fallback_cnt": 0,
+      "prompt_tokens": 3628,
+      "completion_tokens": 12288,
+      "pool_wall_sec": 24.17,
+      "pool_out_tok_s": 508.4,
+      "wall_contrib_out_tok_s": 454.6,
+      "ttft_p50_ms": 2389.47,
+      "ttft_p95_ms": 2644.31,
+      "lat_p50_ms": 11449.07,
+      "lat_p95_ms": 12866.96,
+      "endpoints": {
+        "l40s-rag-tp2": 48
+      }
+    },
+    "yutian-reasoner": {
+      "ok": 69,
+      "err": 59,
+      "fallback_cnt": 0,
+      "prompt_tokens": 5369,
+      "completion_tokens": 17664,
+      "pool_wall_sec": 26.57,
+      "pool_out_tok_s": 664.8,
+      "wall_contrib_out_tok_s": 653.5,
+      "ttft_p50_ms": 3075.62,
+      "ttft_p95_ms": 4555.76,
+      "lat_p50_ms": 20844.33,
+      "lat_p95_ms": 21529.18,
+      "endpoints": {
+        "npu-moe-tp2-b": 21,
+        "npu-moe-tp2-a": 48
+      }
+    },
+    "yutian-flash": {
+      "ok": 128,
+      "err": 0,
+      "fallback_cnt": 0,
+      "prompt_tokens": 10476,
+      "completion_tokens": 32768,
+      "pool_wall_sec": 21.88,
+      "pool_out_tok_s": 1497.6,
+      "wall_contrib_out_tok_s": 1212.3,
+      "ttft_p50_ms": 3403.34,
+      "ttft_p95_ms": 8515.27,
+      "lat_p50_ms": 8936.06,
+      "lat_p95_ms": 14708.32,
+      "endpoints": {
+        "l40s-flash-1p": 128
+      }
+    }
+  },
+  "wallet": {
+    "available": 499.636541,
+    "frozen": 0.0,
+    "spent": 0.363459,
+    "conservation_diff": 0.0
+  }
+}

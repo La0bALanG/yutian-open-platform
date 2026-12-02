@@ -188,7 +188,8 @@ wait_mindie() {
   local logf="${LOG_DIR}/mindie_${tag}_${port}.log"
   local t0
   t0=$(date +%s)
-  for _ in $(seq 1 240); do
+  # 轮询上限 300×2s=600s，留足容器冷开机后双活同时从云盘冷加载 48 层权重的余量
+  for _ in $(seq 1 300); do
     if ! kill -0 "${pid}" 2>/dev/null; then
       echo "  [FAIL] MindIE [${tag}] (PID=${pid}) 提前退出，最后 40 行日志：" >&2
       tail -n 40 "${logf}" >&2

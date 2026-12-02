@@ -10,21 +10,22 @@ from datetime import datetime  # 记录交付报告签发时间
 
 
 def load_results(results_dir: str) -> dict[str, dict]:
-    """加载目录下全部 JSON 压测/质量回归报告，按 label 分组。"""
+    """递归加载目录下（含 stage1a/1b/1c/2 子目录）全部 JSON 压测与验收报告。"""
     records: dict[str, dict] = {}
     if not os.path.isdir(results_dir):
         return records
-    for path in sorted(glob.glob(os.path.join(results_dir, "*.json"))):
+    pattern = os.path.join(results_dir, "**", "*.json")  # 递归扫描全阶段归档子目录
+    for path in sorted(glob.glob(pattern, recursive=True)):
+        rel = os.path.relpath(path, results_dir)  # 用相对路径作为唯一索引，避免不同阶段重名覆盖
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        key = data.get("label") or os.path.splitext(os.path.basename(path))[0]
-        records[f"{key}:{data.get('mode', 'quality')}"] = data
+        records[rel] = data
     return records
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="生成第一阶段推理底座验收基线报告与交付清单")
-    parser.add_argument("--results-dir", default="infra/deliverables/raw_results", help="压测 JSON 所在目录")
+    parser = argparse.ArgumentParser(description="生成异构推理底座全阶段验收基线报告与交付清单")
+    parser.add_argument("--results-dir", default="infra/benchmark/results", help="压测与验收 JSON 根目录")
     parser.add_argument("--out-dir", default="infra/deliverables", help="交付报告输出目录")
     args = parser.parse_args()
 
