@@ -1,0 +1,40 @@
+{
+  "mode": "openloop",
+  "label": "sglang-27b-tp2",
+  "model": "qwen3.8-27b-fp8",
+  "url": "http://127.0.0.1:8003",
+  "rows": [
+    {
+      "qps": 2.0,
+      "total_reqs": 19,
+      "ttft_p99_ms": 200.79,
+      "itl_p99_ms": 72.01,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 1.19
+    },
+    {
+      "qps": 4.0,
+      "total_reqs": 65,
+      "ttft_p99_ms": 158.2,
+      "itl_p99_ms": 83.18,
+      "slo_pass_pct": 84.6,
+      "goodput_rps": 2.95
+    },
+    {
+      "qps": 6.0,
+      "total_reqs": 82,
+      "ttft_p99_ms": 888.96,
+      "itl_p99_ms": 84.15,
+      "slo_pass_pct": 95.1,
+      "goodput_rps": 4.12
+    },
+    {
+      "qps": 8.0,
+      "total_reqs": 128,
+      "ttft_p99_ms": 6530.68,
+      "itl_p99_ms": 79.31,
+      "slo_pass_pct": 46.1,
+      "goodput_rps": 2.34
+    }
+  ]
+}

@@ -294,6 +294,67 @@ async def run_rag_prefix(url: str, model: str, label: str, repeat_blocks: int) -
         return summary
 
 
+async def run_rag_groups(
+    url: str, model: str, label: str, num_groups: int, reqs_per_group: int, repeat_blocks: int
+) -> dict:
+    """多文档并发 RAG 组压测：交错并发注入多组长前缀文档，对比 FCFS 与 LPM 调度的总耗时、TTFT 与缓存命中率。"""
+    docs = [  # 为每组知识库构造独立且互不重叠的长前缀文档
+        "\n".join(
+            f"[知识库分卷 G{g:02d} 第{i:03d}条] 誉天开放平台企业知识库分卷 {g} 规范：跨集群推理须满足实名门禁、缓存折价与故障熔断。"
+            for i in range(1, repeat_blocks + 1)
+        )
+        for g in range(num_groups)
+    ]
+    # 按轮次交错排布（G0-R0, G1-R0, ..., G0-R1, G1-R1），模拟多租户长文并发混合到达
+    requests_plan = [(g, r) for r in range(reqs_per_group) for g in range(num_groups)]
+    limits = httpx.Limits(max_connections=128, max_keepalive_connections=64)
+    async with httpx.AsyncClient(limits=limits, timeout=httpx.Timeout(300.0, connect=30.0), trust_env=False) as client:
+        await stream_chat(client, url, model, [{"role": "user", "content": "预热"}], 8)  # 预热一次
+        t0 = time.perf_counter()  # 记录多组并发墙钟起点
+        tasks = [
+            stream_chat(
+                client,
+                url,
+                model,
+                [
+                    {"role": "system", "content": docs[g]},
+                    {"role": "user", "content": f"请概括分卷 G{g:02d} 第 {(r + 1):03d} 条核心约束。"},
+                ],
+                32,
+            )
+            for g, r in requests_plan
+        ]
+        res = await asyncio.gather(*tasks)  # 同时发起全部多组文档追问请求
+        wall_s = time.perf_counter() - t0  # 统计总完成耗时
+
+        ttfts = [x["ttft_ms"] for x in res]
+        tot_prompt = sum(x["prompt_tokens"] for x in res)
+        tot_cached = sum(x["cached_tokens"] for x in res)
+        hit_pct = (tot_cached / max(1, tot_prompt)) * 100.0  # 计算整体前缀缓存命中率
+        summary = {
+            "mode": "rag_groups",
+            "label": label,
+            "num_groups": num_groups,
+            "reqs_per_group": reqs_per_group,
+            "total_reqs": len(res),
+            "avg_prompt_tokens": round(tot_prompt / max(1, len(res)), 1),
+            "wall_time_s": round(wall_s, 2),
+            "ttft_p50_ms": round(percentile(ttfts, 50), 1),
+            "ttft_p99_ms": round(percentile(ttfts, 99), 1),
+            "total_prompt_tokens": tot_prompt,
+            "total_cached_tokens": tot_cached,
+            "cache_hit_pct": round(hit_pct, 1),
+        }
+        print(
+            f"=== [{label}] 多文档并发 RAG 压测（{num_groups} 组 × {reqs_per_group} 轮 = {len(res)} 并发，单篇≈{summary['avg_prompt_tokens']} tok） ==="
+        )
+        print(
+            f"总完成耗时={summary['wall_time_s']} s | TTFT P50={summary['ttft_p50_ms']} ms | "
+            f"TTFT P99={summary['ttft_p99_ms']} ms | 缓存命中率={summary['cache_hit_pct']}% ({tot_cached}/{tot_prompt})"
+        )
+        return summary
+
+
 async def run_embed(url: str, model: str, label: str, concurrency: int) -> dict:
     """压测 RAG Embedding 服务并发 QPS 与 P99 延迟。"""
     limits = httpx.Limits(max_connections=128)  # 保障 100 路并发连接池充足
@@ -379,14 +440,16 @@ def main() -> None:
     parser.add_argument("--url", default="http://127.0.0.1:8001", help="推理服务地址")
     parser.add_argument("--model", required=True, help="上游模型名称")
     parser.add_argument("--label", default="Pool", help="压测标签")
-    parser.add_argument("--mode", choices=["throughput", "openloop", "tune", "rag_prefix", "embed", "rerank"], required=True)
+    parser.add_argument("--mode", choices=["throughput", "openloop", "tune", "rag_prefix", "rag_groups", "embed", "rerank"], required=True)
     parser.add_argument("--concs", default="1,8,32,64", help="throughput 模式并发档位")
     parser.add_argument("--qps", default="2,4,8,12", help="openloop 模式到达率列表")
     parser.add_argument("--duration", type=float, default=15.0, help="openloop 单档持续秒数")
     parser.add_argument("--max-tokens", type=int, default=128, help="最大生成 Token 数")
     parser.add_argument("--slo-ttft", type=float, default=1500.0, help="TTFT SLO 阈值(ms)")
     parser.add_argument("--slo-itl", type=float, default=80.0, help="ITL P99 SLO 阈值(ms)")
-    parser.add_argument("--repeat-blocks", type=int, default=200, help="rag_prefix 长文档段落数（约 8K~16K tok）")
+    parser.add_argument("--repeat-blocks", type=int, default=200, help="长文档段落数（约 8K~16K tok）")
+    parser.add_argument("--groups", type=int, default=6, help="rag_groups 模式的独立知识库文档组数")
+    parser.add_argument("--reqs-per-group", type=int, default=4, help="rag_groups 模式下每组文档的并发追问数")
     parser.add_argument("--out-json", default="", help="可选：保存结构化 JSON 压测结果路径")
     args = parser.parse_args()  # 解析全部入参
 
@@ -401,6 +464,8 @@ def main() -> None:
         result = asyncio.run(run_tune(args.url, args.model, args.label))
     elif args.mode == "rag_prefix":
         result = asyncio.run(run_rag_prefix(args.url, args.model, args.label, args.repeat_blocks))
+    elif args.mode == "rag_groups":
+        result = asyncio.run(run_rag_groups(args.url, args.model, args.label, args.groups, args.reqs_per_group, args.repeat_blocks))
     elif args.mode == "embed":
         result = asyncio.run(run_embed(args.url, args.model, args.label, 100))  # 默认 100 路并发压测 Embedding
     else:

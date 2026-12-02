@@ -19,6 +19,8 @@ VERIFY_PY="${VERIFY_PY:-/opt/miniforge/envs/vllm031/bin/python}"
 if [ ! -x "${VERIFY_PY}" ]; then
   VERIFY_PY="$(command -v python3)"
 fi
+# 将 vllm031/bin 注入 PATH，确保 FlashInfer/Triton JIT 能找到同环境下的 ninja 编译器
+export PATH="$(dirname "${VLLM_BIN}"):${PATH}"
 
 # 模型本地路径均支持通过环境变量覆盖，适配不同云主机挂载盘
 MODEL_FLASH="${MODEL_FLASH:-/root/nas/stage2_quant/Qwen3-8B-FP8}"

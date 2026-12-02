@@ -1,0 +1,15 @@
+{
+  "mode": "rag_prefix",
+  "label": "sglang-27b-lpm-prefix15k",
+  "prompt_tokens": 15107,
+  "cold_ttft_ms": 2905.5,
+  "warm_median_ttft_ms": 84.1,
+  "speedup": 34.54,
+  "warm_cached_tokens": [
+    15104,
+    12288,
+    15040,
+    15040,
+    15040
+  ]
+}

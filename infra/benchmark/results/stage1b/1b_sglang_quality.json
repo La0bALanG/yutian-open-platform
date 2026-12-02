@@ -1,0 +1,8 @@
+{
+  "label": "sglang-27b-fp8",
+  "model": "qwen3.8-27b-fp8",
+  "passed": 24,
+  "total": 24,
+  "accuracy_pct": 100.0,
+  "misses": []
+}

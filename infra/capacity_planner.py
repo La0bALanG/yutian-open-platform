@@ -24,8 +24,8 @@ class PoolPlan:
 
 
 # 定义 8×L40S + 4×昇腾 910B1（共 12 卡）的完整推理池编排计划
-# 注：Qwen3.8-27B 为 64 层 3:1 线性混合注意力（仅 16 层 Full Attention, Hkv=8, dh=128），
-#     单 Token BF16 KV 仅 2 * 16 * 8 * 128 * 2 = 65,536 B（FP8 KV 可再减半至 32,768 B）；
+# 注：Qwen3.8-27B 为 64 层 3:1 线性混合注意力（仅 16 层 Full Attention, 实测 Hkv=4, dh=256），
+#     单 Token BF16 KV = 2 * 16 * 4 * 256 * 2 = 65,536 B（FP8 KV 可再减半至 32,768 B）；
 #     Qwen3-30B-A3B 为 48 层 GQA（Hkv=4, dh=128），单 Token BF16 KV = 2 * 48 * 4 * 128 * 2 = 98,304 B。
 POOL_PLANS = [
     PoolPlan(
@@ -33,28 +33,28 @@ POOL_PLANS = [
         virtual_model="yutian-chat",
         hw_desc="4×L40S (2组TP=2, vLLM)",
         cards=4,
-        vram_per_card_gb=48.0,
+        vram_per_card_gb=45.0,
         bw_per_card_gbs=864.0,
-        total_params_b=27.5,
-        active_params_b=27.5,
-        bytes_per_param=1.0,  # 原生 FP8 权重约 27.5 GB / 组
+        total_params_b=28.5,  # 阶段 1B 实测 TP=2 单卡权重 14.28 GiB，单组合计 28.56 GiB
+        active_params_b=28.5,
+        bytes_per_param=1.0,
         kv_bytes_per_tok=65536,  # 16 层 Full Attention BF16 KV
         hourly_cost_per_card_cny=14.0,
-        est_goodput_out_tps=1800.0,  # 2 组 TP=2 聚合稳态输出吞吐参考估值
+        est_goodput_out_tps=1844.0,  # 阶段 1B 实测单组 TP=2 C=32 达 921.9 t/s（ITL<80ms），双副本 1844 t/s
     ),
     PoolPlan(
         pool_name="nv-rag-pool (1×TP2)",
         virtual_model="yutian-rag-long",
         hw_desc="2×L40S (TP=2, SGLang Radix)",
         cards=2,
-        vram_per_card_gb=48.0,
+        vram_per_card_gb=45.0,
         bw_per_card_gbs=864.0,
-        total_params_b=27.5,
-        active_params_b=27.5,
+        total_params_b=28.5,
+        active_params_b=28.5,
         bytes_per_param=1.0,
         kv_bytes_per_tok=65536,
         hourly_cost_per_card_cny=14.0,
-        est_goodput_out_tps=820.0,  # 长文本 RAG 场景单组 TP=2 稳态吞吐参考
+        est_goodput_out_tps=654.0,  # 阶段 1B 实测 SGLang 受 Mamba 槽位限并发 30 稳态峰值 653.9 t/s
     ),
     PoolPlan(
         pool_name="nv-rag-aux (混部1卡)",

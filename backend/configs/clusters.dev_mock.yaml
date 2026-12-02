@@ -99,19 +99,19 @@ pools:
         upstream_model: "qwen3.8-27b-fp8"
         engine: "vllm"
         devices: "GPU 0,1"
-        max_inflight: 64
+        max_inflight: 48
         timeout_sec: 120
       - id: "l40s-chat-tp2-b"
         base_url: "http://127.0.0.1:9102"
         upstream_model: "qwen3.8-27b-fp8"
         engine: "vllm"
         devices: "GPU 2,3"
-        max_inflight: 64
+        max_inflight: 48
         timeout_sec: 120
 
   nv-rag-pool:
     cluster: "nvidia-l40s"
-    display_name: "NVIDIA L40S 长文本 RAG 专享池 (2×L40S TP2)"
+    display_name: "NVIDIA L40S 长文本 RAG 专享池 (2×L40S TP2 · UnifiedRadix)"
     routing_strategy: "prefix_hash"
     endpoints:
       - id: "l40s-rag-tp2"
@@ -119,7 +119,7 @@ pools:
         upstream_model: "qwen3.8-27b-fp8"
         engine: "sglang"
         devices: "GPU 4,5"
-        max_inflight: 48
+        max_inflight: 28
         timeout_sec: 180
 
   nv-embed-pool:

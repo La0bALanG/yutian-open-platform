@@ -1,0 +1,14 @@
+{
+  "mode": "rag_groups",
+  "label": "sglang-27b-fcfs-raggroups",
+  "num_groups": 6,
+  "reqs_per_group": 4,
+  "total_reqs": 24,
+  "avg_prompt_tokens": 6194.0,
+  "wall_time_s": 8.48,
+  "ttft_p50_ms": 7414.4,
+  "ttft_p99_ms": 7419.5,
+  "total_prompt_tokens": 148656,
+  "total_cached_tokens": 109386,
+  "cache_hit_pct": 73.6
+}

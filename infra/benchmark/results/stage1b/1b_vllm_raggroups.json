@@ -1,0 +1,14 @@
+{
+  "mode": "rag_groups",
+  "label": "vllm-27b-raggroups",
+  "num_groups": 6,
+  "reqs_per_group": 4,
+  "total_reqs": 24,
+  "avg_prompt_tokens": 6194.0,
+  "wall_time_s": 14.57,
+  "ttft_p50_ms": 11623.9,
+  "ttft_p99_ms": 13685.4,
+  "total_prompt_tokens": 148656,
+  "total_cached_tokens": 93296,
+  "cache_hit_pct": 62.8
+}
