@@ -1,0 +1,14 @@
+{
+  "label": "mindie-tp2-w8a8",
+  "model": "qwen3-30b-a3b",
+  "passed": 23,
+  "total": 24,
+  "accuracy_pct": 95.8,
+  "misses": [
+    {
+      "id": 9,
+      "expected": "5",
+      "got": "4"
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "mode": "openloop",
+  "label": "mindie-tp2-bf16",
+  "model": "qwen3-30b-a3b",
+  "url": "http://127.0.0.1:8101",
+  "rows": [
+    {
+      "qps": 2.0,
+      "total_reqs": 19,
+      "ttft_p99_ms": 73.77,
+      "itl_p99_ms": 69.67,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 1.22
+    },
+    {
+      "qps": 4.0,
+      "total_reqs": 65,
+      "ttft_p99_ms": 81.08,
+      "itl_p99_ms": 88.5,
+      "slo_pass_pct": 26.2,
+      "goodput_rps": 0.94
+    },
+    {
+      "qps": 6.0,
+      "total_reqs": 82,
+      "ttft_p99_ms": 80.83,
+      "itl_p99_ms": 118.06,
+      "slo_pass_pct": 13.4,
+      "goodput_rps": 0.59
+    },
+    {
+      "qps": 8.0,
+      "total_reqs": 128,
+      "ttft_p99_ms": 280.56,
+      "itl_p99_ms": 126.0,
+      "slo_pass_pct": 3.9,
+      "goodput_rps": 0.27
+    }
+  ]
+}

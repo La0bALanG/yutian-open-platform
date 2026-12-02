@@ -40,14 +40,13 @@ CALIB_PROMPTS = [
 
 
 def collect_moe_sensitive_layers(model: torch.nn.Module) -> list[str]:
-    """自动识别并保护 MoE 模型的 lm_head、全部路由门控层（mlp.gate）与首层注意力输出投影。"""
+    """自动识别并保护 MoE 模型的 lm_head 与全部 48 层路由门控层（mlp.gate）保持 BF16。
+    说明：ATB-Models 的 qwen3_moe 要求 self_attn 四投影（q/k/v/o）量化类型统一为 ALL_W8A8_DYNAMIC，
+    因此不再单独排除单层 o_proj，避免产生不支持的 MIX_W8A8_DYNAMIC 注意力包类型。"""
     disable_names = ["lm_head"]  # 词表分类头始终保持高精度 BF16
     for name, _ in model.named_modules():
         # MoE 路由器门控层决定了 Token 分发给哪 8 个专家，一旦量化偏移会导致路由坍塌，必须全量保护
         if name.endswith(".mlp.gate") or ".mlp.gate." in name:
-            disable_names.append(name)
-        # 保护第 0 层与末层下投影缓解首尾异常值放大
-        if name.startswith("model.layers.0.") and name.endswith("o_proj"):
             disable_names.append(name)
     return sorted(set(disable_names))
 
@@ -65,31 +64,22 @@ def main() -> None:
         trust_remote_code=False,
     ).eval()
 
-    calib_data = []
-    first_dev = next(model.parameters()).device
-    for text in CALIB_PROMPTS:
-        formatted = tokenizer.apply_chat_template(
-            [{"role": "user", "content": text}],
-            tokenize=False,
-            add_generation_prompt=True,
-            enable_thinking=False,
-        )
-        inputs = tokenizer(formatted, return_tensors="pt", truncation=True, max_length=512)
-        calib_data.append([inputs["input_ids"].to(first_dev), inputs["attention_mask"].to(first_dev)])
-
     disable_names = collect_moe_sensitive_layers(model)
-    print(f"[2/3] 执行 MoE W8A8_DYNAMIC 量化（自动保护 {len(disable_names)} 个敏感/路由门控层保持 BF16）...", flush=True)
+    print(f"[2/3] 执行 MoE 免校准 W8A8_DYNAMIC 量化（自动保护 {len(disable_names)} 个敏感/路由门控层保持 BF16）...", flush=True)
+    # 关键工程发现：128 专家稀疏 MoE 走 act_method=3 + 少量校准样本会导致未激活专家 observer 为 None 报错；
+    # W8A8_DYNAMIC 激活在推理期按 Token 动态量化，使用 act_method=1 + calib_data=[]（Data-Free）可无遗漏量化全部 6,144 个专家
     quant_cfg = QuantConfig(
         w_bit=8,  # 权重 8-bit INT8（约 61 GB -> 31 GB）
         a_bit=8,  # 激活 Per-Token 动态 INT8
-        act_method=3,
+        act_method=1,  # MinMax 量化口径（配合 Data-Free 避免稀疏专家漏激活）
         mm_tensor=False,  # 权重 Per-Channel 细粒度缩放
-        w_sym=True,
+        w_sym=True,  # 权重对称 INT8 量化
         is_dynamic=True,  # 启用 W8A8_DYNAMIC，兼容 MindIE 2.3 与 vllm-ascend
         dev_type="npu",
+        dev_id=0,
         disable_names=disable_names,
     )
-    calibrator = Calibrator(model, quant_cfg, calib_data=calib_data, disable_level="L0")
+    calibrator = Calibrator(model, quant_cfg, calib_data=[], disable_level="L0")
     calibrator.run()
 
     print(f"[3/3] 导出 AscendV1 W8A8_DYNAMIC Safetensors 权重至：{DST_MODEL}", flush=True)
@@ -107,7 +97,9 @@ def main() -> None:
     cfg_path = os.path.join(DST_MODEL, "config.json")
     with open(cfg_path, "r", encoding="utf-8") as f:
         cfg = json.load(f)
+    # 同时声明 quantize 与 attn_quantize 为 w8a8_dynamic，防止 MindIE 默认将注意力层回退为静态 w8a8
     cfg["quantize"] = "w8a8_dynamic"
+    cfg["attn_quantize"] = "w8a8_dynamic"
     with open(cfg_path, "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
 

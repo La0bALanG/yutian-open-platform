@@ -93,10 +93,10 @@ POOL_PLANS = [
         bw_per_card_gbs=1600.0,
         total_params_b=30.5,
         active_params_b=3.3,  # MoE 单步仅激活 3.3B 参数，带宽极省
-        bytes_per_param=2.0,  # BF16 权重约 61 GB / 组
+        bytes_per_param=2.0,  # 阶段 1C 实测 BF16 权重 29.21 GB/卡（约 58.4 GB / 组）
         kv_bytes_per_tok=98304,  # 48 层 GQA(Hkv=4, dh=128) BF16 KV
         hourly_cost_per_card_cny=16.0,
-        est_goodput_out_tps=2600.0,  # 2 组 MindIE 静态图 3.3B 激活聚合吞吐保守估值
+        est_goodput_out_tps=3112.0,  # 阶段 1C 实测 2×TP=2 C=128 整机 3,112.4 t/s（ITL P99 67.78ms < 80ms）
     ),
     PoolPlan(
         pool_name="ascend-moe (2×TP2 W8A8)",
@@ -107,10 +107,10 @@ POOL_PLANS = [
         bw_per_card_gbs=1600.0,
         total_params_b=30.5,
         active_params_b=3.3,
-        bytes_per_param=1.0,  # msModelSlim W8A8 权重约 30.5 GB / 组
+        bytes_per_param=1.0,  # 阶段 1C 实测 msModelSlim W8A8_DYNAMIC 权重 15.67 GB/卡（KV 扩容 +87%）
         kv_bytes_per_tok=98304,
         hourly_cost_per_card_cny=16.0,
-        est_goodput_out_tps=3200.0,  # W8A8 减半访存后的聚合吞吐参考估值
+        est_goodput_out_tps=2973.0,  # 阶段 1C 实测 2×TP=2 W8A8 C=128 整机 2,973.3 t/s，24 题质量 23/24(95.8%)
     ),
 ]
 

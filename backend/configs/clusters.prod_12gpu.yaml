@@ -38,14 +38,14 @@ models:
 
   yutian-reasoner:
     display_name: "Yutian-Reasoner（昇腾百亿 MoE 深度思考 · Qwen3-30B-A3B）"
-    description: "部署于华为昇腾 910B1 4 卡 HCCS 集群，MindIE 2.3 ATB 静态图双活，支持思考流与国产信创合规"
+    description: "部署于华为昇腾 910B1 4 卡全互联 HCCS 集群，MindIE 2.3 ATB 静态图双活（2×TP2 达 3,112 t/s），支持国产信创合规"
     scene: "reasoning_domestic"
     cluster_affinity: "ascend-910b1"
     domestic_compliant: true
     price_input_per_m: 1.80
     price_cache_hit_per_m: 0.45
     price_output_per_m: 5.50
-    max_context_tokens: 65536
+    max_context_tokens: 32768
     supports_reasoning: true
     primary_pool: "ascend-moe-pool"
     fallback_pool: "nv-chat-pool"

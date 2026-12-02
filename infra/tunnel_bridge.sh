@@ -77,6 +77,7 @@ start_cluster_tunnel() {
       ssh -N \
         "${key_args[@]}" \
         -o StrictHostKeyChecking=no \
+        -o UserKnownHostsFile=/dev/null \
         -o BatchMode=yes \
         -o ServerAliveInterval=30 \
         -o ServerAliveCountMax=3 \

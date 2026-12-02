@@ -1,0 +1,15 @@
+{
+  "mode": "rag_prefix",
+  "label": "vllm-ascend-tp2-bf16-prefix",
+  "prompt_tokens": 8148,
+  "cold_ttft_ms": 791.7,
+  "warm_median_ttft_ms": 187.4,
+  "speedup": 4.23,
+  "warm_cached_tokens": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ]
+}

@@ -111,7 +111,7 @@ flowchart TB
 |---|---|---|---:|---:|---:|---:|---|
 | `yutian-chat` | `4 × L40S`（2 组 `TP=2`） | `Qwen3.8-27B FP8` · `vLLM 0.31` | ¥1.50 | **¥0.35** | ¥4.00 | 32K | 通用问答主池（阶段 1B 已实测；故障降级至 `yutian-flash`） |
 | `yutian-rag-long` | `2 × L40S`（1 组 `TP=2`） | `Qwen3.8-27B FP8` · `SGLang Radix FCFS` | ¥2.00 | **¥0.25（1/8 价）** | ¥5.00 | 128K | 长文本知识库专享池（阶段 1B 已实测；支持 `auto-scene` 升级） |
-| `yutian-reasoner` | `4 × 昇腾 910B1`（`2 × TP=2`） | `Qwen3-30B-A3B` · `MindIE 2.3` | ¥1.80 | **¥0.45** | ¥5.50 | 64K | 百亿 MoE 深度思考与信创合规专线（支持思考流） |
+| `yutian-reasoner` | `4 × 昇腾 910B1`（`2 × TP=2`） | `Qwen3-30B-A3B` · `MindIE 2.3` | ¥1.80 | **¥0.45** | ¥5.50 | 32K | 百亿 MoE 深度思考与信创专线（阶段 1C 已实测 · 3,112 t/s） |
 | `yutian-flash` | `1 × L40S`（GPU 7） | `Qwen3-8B FP8` · `vLLM 0.31` | ¥0.40 | **¥0.10** | ¥1.20 | 32K | 极速轻量档与通用池故障兜底（阶段 1A 已实测） |
 | `yutian-embed` | `1 × L40S`（GPU 6 · `0.44`） | `Qwen3-Embedding-8B` · `vLLM Pooling` | ¥0.15 | ¥0.15 | ¥0.00 | 8K | 4096 维向量检索底座（阶段 1A 已实测） |
 | `yutian-rerank` | `1 × L40S`（GPU 6 · `0.44`） | `Qwen3-Reranker-8B` · `vLLM Pooling` | ¥0.20 | ¥0.20 | ¥0.00 | 8K | 文档相关性精排重打分（阶段 1A 已实测） |
@@ -146,6 +146,17 @@ flowchart TB
 | **`yutian-chat` 主池（`GPU 0,1` · `vLLM 0.31 TP=2`）** | 权重 `14.28 GiB/卡`（`--language-model-only`），KV `23.37 GiB/卡`（`666,282 tok`，Mamba 块对齐 `784 tok`）；Chunked Prefill 正交对照中 **`512`** 档将突发长文干扰下的 ITL P99 从 `1,330.52 ms`（`8192`）直降 **10.8×** 至 **`123.63 ms`**；`C=32` `921.9 t/s`（ITL P99 `71.37 ms`），`C=64` 达 **`1,296.3 t/s`**；开环 `12 r/s` 100% 达标；15K 前缀复用提速 **`38.5×`**；24 题质量回归 **`24/24（100%）`** | 发现绝对路径启动缺少 Conda `bin/ninja` 导致 FlashInfer JIT 崩溃，所有启动脚本统一注入环境 `bin` 到 `PATH` 并给 `wait_health` 增加 PID 存活快败检测；正式池锁定 `--max-num-batched-tokens 512` 与网关背压上限 `max_inflight = 48` |
 | **`yutian-rag-long` 专享池（`GPU 2,3` · `SGLang 0.5.22 TP=2`）** | `UnifiedRadixCache` 分配 `398,248` Full KV + `150` Mamba 槽（`10.83 GB/卡`）；6 文档 × 4 路（24 并发）多文档 RAG 实测 **`fcfs`（`8.48s` / `73.6%` 命中）显著胜过 `lpm`（`12.71s` / `58.1%`）与 `vLLM`（`14.57s` / `62.8%`）**；15K/30K 单文档复用提速 **`36.04×` / `38.10×`**（30K 命中 `30,144` tok = `99.86%`）；受 Mamba 状态槽限制引擎自动设 `max_running_requests = 30`；24 题质量回归 **`24/24（100%）`** | 实测确认 `SGLang 0.5.22` 对 `Qwen3_5ForConditionalGeneration` 不允许 `--language-model-only`，且图捕获参数更名为 `--cuda-graph-max-bs-decode 128`；正式 RAG 池切换为 `--schedule-policy fcfs`，网关精确锁定 `max_inflight = 28` 防止 30 并发外排队雪崩，`stop_all` 补全 `pkill -f "[s]glang::"` 彻底释放子进程显存 |
 | **四卡双池 + `:9001` 公网网关实机联调** | 双池 4 卡并行稳态运行，经外部公网 `:9001` 端口全链路打通：`yutian-chat` 命中 `vLLM` 实扣 `¥0.000239`；`yutian-rag-long` 10.6K 知识库两轮对话实扣由 `¥0.021612` 降至 **`¥0.003020`**（单次缓存折价立省 **`¥0.018592`**，降本 **7.16×**）；`auto-scene` 26K 长输入自动从 `vLLM` 升级路由至 `SGLang`；官方 `openai` SDK 流式正常；账本守恒零漂移、`frozen_balance = 0.000000` | 在真实四卡双引擎集群上完成「前缀缓存上报 → 1/8 折价结算 → 跨引擎自动升级 → 复式账本守恒」全链路实机闭环验证 |
+
+### 4.4 阶段 1C（四卡华为昇腾 910B1 真机实测）— 已完成
+
+原始压测 JSON 已全部归档至 [`infra/benchmark/results/stage1c/`](./infra/benchmark/results/stage1c/)（14 份），所有锁定参数已同步沉淀至 `serve_4npu_moe_mindie.sh`、`quant_qwen3_moe_w8a8.py`、`serve_4npu_moe_vllm.sh`、`tunnel_bridge.sh` 与 `clusters.prod_12gpu.yaml`：
+
+| 实测场景 | 核心实测指标 | 沉淀进正式脚本与网关配置的关键结论 |
+|---|---|---|
+| **4 卡全互联 HCCS 体检（`hccl_4npu_check.py`）** | 64 MB AllReduce 达 **`52.32 GB/s`**（`1.924 ms`），MoE All-to-All 达 **`47.94 GB/s`**（`1.050 ms`），8 KB 延迟 `0.158 ms`；为双卡 `18.32 GB/s` 的 **2.86×** | 验证 4×910B1 全互联 HCCS 物理链路无退化，可并行跑满每卡 3 条高速通道 |
+| **`MindIE 2.3` `TP=4` vs `2×TP=2` 双活（BF16）** | 单副本 `TP=2` 达 `46.0 t/s`（C=1）/ `1,577.5 t/s`（C=64）；**`2×TP=2` 双活整机在 `C=64` 达 `2,190.3 t/s`（ITL P99 `45.02 ms`），`C=128` 达 `3,112.4 t/s`（ITL P99 `67.78 ms`）**，为 `TP=4`（`1,671.6 t/s`）的 **1.86×**；8K 前缀复用 **`5.01×`** 并原生上报 `cached_tokens=8064`；24 题质量 `22/24` | 排查并根治 `maxPrefillTokens >= maxInputTokenLen` 校验与同机双活 `liblcal.so` 跨实例误配对：通过独立 `MIES_INSTALL_PATH`、5 组端口与 **`LCAL_COMM_ID=127.0.0.1:10068/10069`** 实现双活并行冷启；校准 `max_inflight=48` 与 `32K` 上下文 |
+| **`msModelSlim` `W8A8_DYNAMIC` 量化 & `vllm-ascend` 横评** | 权重 `57 → 30 GB`（单卡 HBM **`29.21 → 15.67 GB`，-46.4%**），单副本 KV 池从 `355K` 扩至 **`665K tok`（+87.1%，4 卡 `1.33M`）**；24 题质量 **`23/24（95.8%）`** 零退化；双活 `C=128` 达 `2,973.3 t/s`；同卡 `TP=2` 横评中 MindIE 2.3 领先开源 `vllm-ascend 0.11`（`443.3 t/s`）达 **3.56×～5.36×** 且原生回传 `cached_tokens` | 规避 128 专家稀疏路由 `act_method=3` 漏激活崩溃，改用 `act_method=1` + `calib_data=[]` 免校准量化（保护 48 层 `mlp.gate` 与 `lm_head`）并在 `config.json` 双写 `quantize`/`attn_quantize="w8a8_dynamic"` |
+| **SSH 加密隧道 + 双活容灾 + `domestic-only` 实机验收** | `tunnel_bridge.sh` 稳定映射本地 `:8101/:8102` 探活两副本；6.9K 信创长文 Turn 1 `¥0.012689` → Turn 2 **`¥0.003558`**（1/4 折价立省 **`¥0.009158`**）；停副本 B 后连续 3 笔请求 100% 无感切流副本 A；全停后 `domestic-only` 严格返回 `503` 绝不溢出；账本守恒 `frozen_balance=0.0` | 在 `tunnel_bridge.sh` 中补全 `-o UserKnownHostsFile=/dev/null`，根治云端昇腾重建指纹变更触发 OpenSSH 静默禁用端口转发的线上隐坑 |
 
 ---
 
@@ -233,7 +244,7 @@ for chunk in stream:
 | **52.3** | [异构路由网关、缓存折价计费、前端集成与公网部署](./doc/52.3_誉天开放平台_零卡全栈开发_异构路由网关_折价计费与前端集成验收.md) | 阶段 0（下 · 0 卡） | ✅ 已实测定稿 |
 | **52.4** | [单卡 L40S 极速兜底池与 RAG 检索底座部署调优](./doc/52.4_誉天开放平台_阶段1A_单卡L40S极速池与RAG检索底座部署调优.md) | 阶段 1A（1×L40S） | ✅ 已真机定稿 |
 | **52.5** | [四卡 L40S 主力池 `Qwen3.8-27B`（vLLM 与 SGLang）正交调优](./doc/52.5_誉天开放平台_阶段1B_四卡L40S主力池vLLM与SGLang正交调优.md) | 阶段 1B（4×L40S） | ✅ 已真机定稿 |
-| **52.6** | 四卡昇腾 910B1 百亿 MoE（`Qwen3-30B-A3B`）量化部署与跨集群隧道 | 阶段 1C（4×910B1） | 🚧 待开卡实测 |
+| **52.6** | [四卡昇腾 910B1 百亿 MoE（`Qwen3-30B-A3B`）量化部署与跨集群隧道](./doc/52.6_誉天开放平台_阶段1C_四卡昇腾910B1百亿MoE量化部署与跨集群隧道.md) | 阶段 1C（4×910B1） | ✅ 已真机定稿 |
 | **52.7** | 十二卡异构生产合体联调、故障演练与全链路验收交付 | 阶段 2（12 卡合体） | 🚧 待合体实测 |
 
 ---
@@ -244,14 +255,14 @@ for chunk in stream:
 yutian-open-platform/
 ├── README.md                                  # 项目全景说明与快速上手指南
 ├── docker-compose.yml                         # 生产容器编排（PostgreSQL 16 + Redis 7 + 平台服务）
-├── doc/                                       # 52.1 ~ 52.5 系列配套实战讲义备份
+├── doc/                                       # 52.1 ~ 52.6 系列配套实战讲义备份
 ├── infra/                                     # 【第一部分】异构推理底座运维、量化、隧道与压测套件
 │   ├── capacity_planner.py                    # 12 卡显存、KV 并发与每百万 Token 硬件成本核算
 │   ├── tunnel_bridge.sh                       # 跨集群 SSH 加密隧道保活守护（打通昇腾无公网 HTTP 限制）
 │   ├── tunnel.env.example                     # SSH 隧道参数模板（不含敏感密钥）
 │   ├── nvidia_l40s/                           # 1 卡 / 4 卡 / 8 卡 L40S 渐进式启动与语义自检脚本
 │   ├── ascend_910b1/                          # 4 卡 910B1 HCCL 体检、MindIE 2.3 / vLLM 启动与 W8A8 量化
-│   └── benchmark/                             # 统一压测套件、24 题质量回归、清单签发与 stage1a/1b 原始 JSON
+│   └── benchmark/                             # 统一压测套件、24 题质量回归、清单签发与 stage1a/1b/1c 原始 JSON
 ├── backend/                                   # 【第二部分】誉天开放平台异步后端（逐行中文注释）
 │   ├── serve_gateway.sh                       # 云容器 :9001 单口常驻启停脚本（支持三套配置切换）
 │   ├── mock_upstream.py                       # 零卡 8 端口异构双集群模拟器（含缓存命中与故障注入）

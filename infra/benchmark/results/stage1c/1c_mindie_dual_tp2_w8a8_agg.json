@@ -1,0 +1,33 @@
+{
+  "mode": "dual_tp2_agg",
+  "label": "mindie-2xtp2-w8a8",
+  "rows": [
+    {
+      "total_concurrency": 32,
+      "per_replica_concurrency": 16,
+      "ttft_p50_ms": 156.42,
+      "ttft_p99_ms": 417.47,
+      "itl_p99_ms": 37.39,
+      "agg_out_tps": 1111.2,
+      "wall_s": 3.69
+    },
+    {
+      "total_concurrency": 64,
+      "per_replica_concurrency": 32,
+      "ttft_p50_ms": 167.6,
+      "ttft_p99_ms": 191.82,
+      "itl_p99_ms": 43.22,
+      "agg_out_tps": 2066.4,
+      "wall_s": 3.96
+    },
+    {
+      "total_concurrency": 128,
+      "per_replica_concurrency": 64,
+      "ttft_p50_ms": 297.84,
+      "ttft_p99_ms": 1193.59,
+      "itl_p99_ms": 93.12,
+      "agg_out_tps": 2973.3,
+      "wall_s": 5.51
+    }
+  ]
+}
