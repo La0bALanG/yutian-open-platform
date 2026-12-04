@@ -1,0 +1,15 @@
+{
+  "mode": "rag_prefix",
+  "label": "sglang-27b-fcfs-prefix15k",
+  "prompt_tokens": 15107,
+  "cold_ttft_ms": 2896.5,
+  "warm_median_ttft_ms": 80.4,
+  "speedup": 36.04,
+  "warm_cached_tokens": [
+    15104,
+    12288,
+    15040,
+    15040,
+    15040
+  ]
+}

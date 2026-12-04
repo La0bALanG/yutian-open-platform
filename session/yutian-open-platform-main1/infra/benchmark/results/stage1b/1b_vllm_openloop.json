@@ -1,0 +1,56 @@
+{
+  "mode": "openloop",
+  "label": "vllm-27b-tp2",
+  "model": "qwen3.8-27b-fp8",
+  "url": "http://127.0.0.1:8001",
+  "rows": [
+    {
+      "qps": 2.0,
+      "total_reqs": 19,
+      "ttft_p99_ms": 93.46,
+      "itl_p99_ms": 44.93,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 1.2
+    },
+    {
+      "qps": 4.0,
+      "total_reqs": 65,
+      "ttft_p99_ms": 145.13,
+      "itl_p99_ms": 65.55,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 3.57
+    },
+    {
+      "qps": 6.0,
+      "total_reqs": 82,
+      "ttft_p99_ms": 173.46,
+      "itl_p99_ms": 65.34,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 4.48
+    },
+    {
+      "qps": 8.0,
+      "total_reqs": 128,
+      "ttft_p99_ms": 169.44,
+      "itl_p99_ms": 65.88,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 6.86
+    },
+    {
+      "qps": 10.0,
+      "total_reqs": 159,
+      "ttft_p99_ms": 194.42,
+      "itl_p99_ms": 66.56,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 8.18
+    },
+    {
+      "qps": 12.0,
+      "total_reqs": 174,
+      "ttft_p99_ms": 234.18,
+      "itl_p99_ms": 76.43,
+      "slo_pass_pct": 100.0,
+      "goodput_rps": 8.47
+    }
+  ]
+}

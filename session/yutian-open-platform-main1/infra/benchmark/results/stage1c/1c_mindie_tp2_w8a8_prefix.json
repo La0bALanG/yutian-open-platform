@@ -1,0 +1,15 @@
+{
+  "mode": "rag_prefix",
+  "label": "mindie-tp2-w8a8-prefix",
+  "prompt_tokens": 8148,
+  "cold_ttft_ms": 521.4,
+  "warm_median_ttft_ms": 81.9,
+  "speedup": 6.37,
+  "warm_cached_tokens": [
+    8064,
+    8064,
+    8064,
+    8064,
+    8064
+  ]
+}

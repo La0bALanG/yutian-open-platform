@@ -1,0 +1,19 @@
+{
+  "label": "vllm-ascend-tp2-bf16",
+  "model": "qwen3-30b-a3b",
+  "passed": 22,
+  "total": 24,
+  "accuracy_pct": 91.7,
+  "misses": [
+    {
+      "id": 9,
+      "expected": "5",
+      "got": "4"
+    },
+    {
+      "id": 10,
+      "expected": "0.5",
+      "got": "500000.0"
+    }
+  ]
+}

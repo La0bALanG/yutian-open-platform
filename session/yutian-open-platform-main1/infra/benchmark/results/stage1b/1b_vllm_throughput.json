@@ -1,0 +1,40 @@
+{
+  "mode": "throughput",
+  "label": "vllm-27b-tp2",
+  "model": "qwen3.8-27b-fp8",
+  "url": "http://127.0.0.1:8001",
+  "rows": [
+    {
+      "concurrency": 1,
+      "ttft_p50_ms": 64.5,
+      "ttft_p99_ms": 64.5,
+      "tpot_p50_ms": 21.52,
+      "itl_p99_ms": 21.85,
+      "out_tps": 45.7
+    },
+    {
+      "concurrency": 8,
+      "ttft_p50_ms": 174.32,
+      "ttft_p99_ms": 175.33,
+      "tpot_p50_ms": 25.07,
+      "itl_p99_ms": 26.1,
+      "out_tps": 304.7
+    },
+    {
+      "concurrency": 32,
+      "ttft_p50_ms": 361.24,
+      "ttft_p99_ms": 435.76,
+      "tpot_p50_ms": 31.93,
+      "itl_p99_ms": 71.37,
+      "out_tps": 921.9
+    },
+    {
+      "concurrency": 64,
+      "ttft_p50_ms": 535.63,
+      "ttft_p99_ms": 822.96,
+      "tpot_p50_ms": 44.92,
+      "itl_p99_ms": 131.5,
+      "out_tps": 1296.3
+    }
+  ]
+}

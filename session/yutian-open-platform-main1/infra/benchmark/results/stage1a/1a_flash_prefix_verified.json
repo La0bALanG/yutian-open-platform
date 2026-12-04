@@ -1,0 +1,15 @@
+{
+  "mode": "rag_prefix",
+  "label": "l40s-flash-fp8-details",
+  "prompt_tokens": 6988,
+  "cold_ttft_ms": 737.4,
+  "warm_median_ttft_ms": 34.1,
+  "speedup": 21.62,
+  "warm_cached_tokens": [
+    6976,
+    6960,
+    6960,
+    6960,
+    6960
+  ]
+}

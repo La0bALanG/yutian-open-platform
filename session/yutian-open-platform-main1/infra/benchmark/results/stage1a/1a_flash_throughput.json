@@ -1,0 +1,48 @@
+{
+  "mode": "throughput",
+  "label": "l40s-flash-fp8",
+  "model": "qwen3-8b-fp8",
+  "url": "http://127.0.0.1:8006",
+  "rows": [
+    {
+      "concurrency": 1,
+      "ttft_p50_ms": 19.73,
+      "ttft_p99_ms": 19.73,
+      "tpot_p50_ms": 12.45,
+      "itl_p99_ms": 12.84,
+      "out_tps": 80.0
+    },
+    {
+      "concurrency": 8,
+      "ttft_p50_ms": 60.32,
+      "ttft_p99_ms": 61.4,
+      "tpot_p50_ms": 12.6,
+      "itl_p99_ms": 13.1,
+      "out_tps": 615.9
+    },
+    {
+      "concurrency": 32,
+      "ttft_p50_ms": 146.6,
+      "ttft_p99_ms": 179.49,
+      "tpot_p50_ms": 13.54,
+      "itl_p99_ms": 16.26,
+      "out_tps": 2180.0
+    },
+    {
+      "concurrency": 64,
+      "ttft_p50_ms": 311.73,
+      "ttft_p99_ms": 320.53,
+      "tpot_p50_ms": 15.78,
+      "itl_p99_ms": 21.44,
+      "out_tps": 3526.4
+    },
+    {
+      "concurrency": 128,
+      "ttft_p50_ms": 466.56,
+      "ttft_p99_ms": 651.78,
+      "tpot_p50_ms": 22.42,
+      "itl_p99_ms": 87.32,
+      "out_tps": 4896.8
+    }
+  ]
+}

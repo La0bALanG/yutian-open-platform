@@ -1,0 +1,9 @@
+{
+  "mode": "tune",
+  "label": "vllm-27b-chunk2048",
+  "decode_itl_p50_ms": 25.03,
+  "decode_itl_p99_ms": 349.03,
+  "smooth_le_80ms_pct": 93.1,
+  "prefill_ttft_p50_ms": 2433.2,
+  "total_tps": 188.5
+}

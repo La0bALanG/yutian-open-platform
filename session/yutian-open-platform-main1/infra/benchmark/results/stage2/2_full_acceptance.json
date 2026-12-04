@@ -1,0 +1,446 @@
+{
+  "timestamp": "2026-12-02 15:05:31",
+  "base_url": "http://127.0.0.1:9001",
+  "part_a_topology": {
+    "env_mode": "prod_12gpu",
+    "healthy_endpoints": 8,
+    "total_endpoints": 8,
+    "endpoints": [
+      {
+        "pool": "nv-chat-pool",
+        "cluster": "nvidia-l40s",
+        "id": "l40s-chat-tp2-a",
+        "engine": "vllm",
+        "devices": "GPU 0,1",
+        "healthy": true,
+        "latency_ms": 4.75
+      },
+      {
+        "pool": "nv-chat-pool",
+        "cluster": "nvidia-l40s",
+        "id": "l40s-chat-tp2-b",
+        "engine": "vllm",
+        "devices": "GPU 2,3",
+        "healthy": true,
+        "latency_ms": 4.33
+      },
+      {
+        "pool": "nv-rag-pool",
+        "cluster": "nvidia-l40s",
+        "id": "l40s-rag-tp2",
+        "engine": "sglang",
+        "devices": "GPU 4,5",
+        "healthy": true,
+        "latency_ms": 1004.29
+      },
+      {
+        "pool": "nv-embed-pool",
+        "cluster": "nvidia-l40s",
+        "id": "l40s-embed-1p",
+        "engine": "vllm",
+        "devices": "GPU 6 (44%)",
+        "healthy": true,
+        "latency_ms": 4.15
+      },
+      {
+        "pool": "nv-rerank-pool",
+        "cluster": "nvidia-l40s",
+        "id": "l40s-rerank-1p",
+        "engine": "vllm",
+        "devices": "GPU 6 (44%)",
+        "healthy": true,
+        "latency_ms": 4.09
+      },
+      {
+        "pool": "nv-flash-pool",
+        "cluster": "nvidia-l40s",
+        "id": "l40s-flash-1p",
+        "engine": "vllm",
+        "devices": "GPU 7",
+        "healthy": true,
+        "latency_ms": 4.05
+      },
+      {
+        "pool": "ascend-moe-pool",
+        "cluster": "ascend-910b1",
+        "id": "npu-moe-tp2-a",
+        "engine": "mindie",
+        "devices": "NPU 0,1 (HCCS)",
+        "healthy": true,
+        "latency_ms": 64.36
+      },
+      {
+        "pool": "ascend-moe-pool",
+        "cluster": "ascend-910b1",
+        "id": "npu-moe-tp2-b",
+        "engine": "mindie",
+        "devices": "NPU 2,3 (HCCS)",
+        "healthy": true,
+        "latency_ms": 95.97
+      }
+    ],
+    "models": [
+      "yutian-chat",
+      "yutian-embed",
+      "yutian-flash",
+      "yutian-rag-long",
+      "yutian-reasoner",
+      "yutian-rerank"
+    ]
+  },
+  "part_b_control_plane": {
+    "kyc_gate": "PASS",
+    "id_card_gb11643": "PASS",
+    "recharge_gate": "PASS",
+    "idempotent_first_paid": 1,
+    "wallet": {
+      "available_balance": 50.0,
+      "frozen_balance": 0.0,
+      "total_recharged": 50.0,
+      "total_spent": 0.0,
+      "conservation_diff": 0.0
+    }
+  },
+  "part_c_routing_and_models": {
+    "c1_chat_dual_vllm": {
+      "endpoint_counts": {
+        "l40s-chat-tp2-a": 4,
+        "l40s-chat-tp2-b": 8
+      },
+      "affinity_hits": 6,
+      "turn2_samples": [
+        {
+          "prefix_idx": 0,
+          "endpoint": "l40s-chat-tp2-a",
+          "prompt_tokens": 8449,
+          "cached_tokens": 7840,
+          "cost_cny": 0.003738,
+          "saved_cny": 0.009016,
+          "latency_ms": 636.1
+        },
+        {
+          "prefix_idx": 1,
+          "endpoint": "l40s-chat-tp2-b",
+          "prompt_tokens": 8449,
+          "cached_tokens": 7840,
+          "cost_cny": 0.003738,
+          "saved_cny": 0.009016,
+          "latency_ms": 630.6
+        },
+        {
+          "prefix_idx": 2,
+          "endpoint": "l40s-chat-tp2-b",
+          "prompt_tokens": 8449,
+          "cached_tokens": 7840,
+          "cost_cny": 0.003738,
+          "saved_cny": 0.009016,
+          "latency_ms": 629.3
+        },
+        {
+          "prefix_idx": 3,
+          "endpoint": "l40s-chat-tp2-b",
+          "prompt_tokens": 8449,
+          "cached_tokens": 7840,
+          "cost_cny": 0.003738,
+          "saved_cny": 0.009016,
+          "latency_ms": 628.6
+        },
+        {
+          "prefix_idx": 4,
+          "endpoint": "l40s-chat-tp2-b",
+          "prompt_tokens": 8449,
+          "cached_tokens": 7840,
+          "cost_cny": 0.003738,
+          "saved_cny": 0.009016,
+          "latency_ms": 630.1
+        },
+        {
+          "prefix_idx": 5,
+          "endpoint": "l40s-chat-tp2-a",
+          "prompt_tokens": 8449,
+          "cached_tokens": 7840,
+          "cost_cny": 0.003738,
+          "saved_cny": 0.009016,
+          "latency_ms": 632.1
+        }
+      ]
+    },
+    "c2a_rag_sglang_discount": [
+      {
+        "turn": 1,
+        "endpoint": "l40s-rag-tp2",
+        "prompt_tokens": 16315,
+        "cached_tokens": 0,
+        "cost_cny": 0.03266,
+        "saved_cny": 0.0,
+        "latency_ms": 3277.3
+      },
+      {
+        "turn": 2,
+        "endpoint": "l40s-rag-tp2",
+        "prompt_tokens": 16315,
+        "cached_tokens": 16256,
+        "cost_cny": 0.004212,
+        "saved_cny": 0.028448,
+        "latency_ms": 240.8
+      }
+    ],
+    "c2b_auto_scene_upgrade": {
+      "requested_model": "yutian-chat",
+      "routed_pool": "nv-rag-pool",
+      "routed_engine": "sglang",
+      "prompt_tokens": 25428,
+      "latency_ms": 5000.1
+    },
+    "c3_ascend_reasoner_tunnel": {
+      "endpoint_counts": {
+        "npu-moe-tp2-a": 6,
+        "npu-moe-tp2-b": 6
+      },
+      "sample_turns": [
+        {
+          "turn": 1,
+          "endpoint": "npu-moe-tp2-a",
+          "prompt_tokens": 9940,
+          "cached_tokens": 0,
+          "cost_cny": 0.018244,
+          "saved_cny": 0.0,
+          "latency_ms": 2045.5,
+          "has_think_or_reasoning": true
+        },
+        {
+          "turn": 2,
+          "endpoint": "npu-moe-tp2-a",
+          "prompt_tokens": 9940,
+          "cached_tokens": 9856,
+          "cost_cny": 0.004938,
+          "saved_cny": 0.013306,
+          "latency_ms": 1593.9,
+          "has_think_or_reasoning": true
+        }
+      ]
+    },
+    "c4_flash": {
+      "endpoint": "l40s-flash-1p",
+      "latency_ms": 60.6,
+      "cost_cny": 6e-06
+    },
+    "c5_e2e_rag_pipeline": {
+      "embed_dim": 4096,
+      "embed_sims": [
+        0.22264,
+        0.717276,
+        0.63342,
+        0.121408
+      ],
+      "rerank_top1": {
+        "index": 1,
+        "document": {
+          "text": "誉天开放平台通过 X-Yutian-Policy: domestic-only 策略强制锁定华为昇腾 910B1 集群，主池宕机时严守合规红线返回 HTTP 503，绝不跨池溢出至 NVIDIA L40S。",
+          "multi_modal": null
+        },
+        "relevance_score": 0.9992337226867676
+      },
+      "rerank_bottom1": {
+        "index": 0,
+        "document": {
+          "text": "今天下午公园阳光明媚，适合慢跑与亲子郊游。",
+          "multi_modal": null
+        },
+        "relevance_score": 9.398466431775887e-07
+      },
+      "rag_answer_preview": "通过 `X-Yutian-Policy: domestic-only` 策略强制锁定华为昇腾 910B1 集群，主池宕机时返回 HTTP 503，绝不跨池溢出至 NVIDIA L40S。"
+    },
+    "c6_openai_sdk_streaming": {
+      "yutian-chat": {
+        "ttft_ms": 114.0,
+        "chars": 82
+      },
+      "yutian-rag-long": {
+        "ttft_ms": 75.5,
+        "chars": 86
+      },
+      "yutian-reasoner": {
+        "ttft_ms": 160.6,
+        "chars": 88
+      },
+      "yutian-flash": {
+        "ttft_ms": 37.1,
+        "chars": 87
+      }
+    }
+  },
+  "part_c_wallet_conservation": {
+    "available_balance": 199.685449,
+    "frozen_balance": 0.0,
+    "total_recharged": 200.0,
+    "total_spent": 0.314551,
+    "conservation_diff": 0.0
+  },
+  "part_d_security_and_load": {
+    "d1_stream_disconnect_settle": {
+      "frames_before_abort": 6,
+      "wallet": {
+        "available_balance": 9.999876,
+        "frozen_balance": 0.0,
+        "total_recharged": 10.0,
+        "total_spent": 0.000124,
+        "conservation_diff": 0.0
+      }
+    },
+    "d2_concurrent_race_billing": {
+      "status_counts": {
+        "200": 2,
+        "402": 18
+      },
+      "wallet": {
+        "available_balance": 0.004912,
+        "frozen_balance": 0.0,
+        "total_recharged": 0.005,
+        "total_spent": 8.8e-05,
+        "conservation_diff": 0.0
+      }
+    },
+    "d3_rpm_rate_limit": {
+      "status_counts": {
+        "200": 4,
+        "429": 4
+      },
+      "retry_after_sec": "60",
+      "wallet": {
+        "available_balance": 9.999936,
+        "frozen_balance": 0.0,
+        "total_recharged": 10.0,
+        "total_spent": 6.4e-05,
+        "conservation_diff": 0.0
+      }
+    },
+    "d4_12gpu_mixed_load": {
+      "wall_sec": 20.76,
+      "concurrency_total": 72,
+      "total_ok": 360,
+      "total_err": 0,
+      "total_prompt_tokens": 572558,
+      "total_cached_tokens": 483968,
+      "total_completion_tokens": 29696,
+      "agg_output_tok_s": 1430.4,
+      "agg_total_tok_s": 29010.3,
+      "pools": {
+        "yutian-chat": {
+          "ok": 64,
+          "err": 0,
+          "prompt_tokens": 195608,
+          "cached_tokens": 141120,
+          "cache_hit_pct": 72.1,
+          "completion_tokens": 8192,
+          "agg_out_tok_s": 394.6,
+          "ttft_p50_ms": 837.85,
+          "ttft_p95_ms": 2555.61,
+          "lat_p50_ms": 4711.67,
+          "lat_p95_ms": 6554.11,
+          "endpoints": {
+            "l40s-chat-tp2-a": 32,
+            "l40s-chat-tp2-b": 32
+          }
+        },
+        "yutian-rag-long": {
+          "ok": 24,
+          "err": 0,
+          "prompt_tokens": 162864,
+          "cached_tokens": 144448,
+          "cache_hit_pct": 88.7,
+          "completion_tokens": 3072,
+          "agg_out_tok_s": 148.0,
+          "ttft_p50_ms": 657.78,
+          "ttft_p95_ms": 3638.2,
+          "lat_p50_ms": 4250.79,
+          "lat_p95_ms": 7773.51,
+          "endpoints": {
+            "l40s-rag-tp2": 24
+          }
+        },
+        "yutian-reasoner": {
+          "ok": 64,
+          "err": 0,
+          "prompt_tokens": 211096,
+          "cached_tokens": 198400,
+          "cache_hit_pct": 94.0,
+          "completion_tokens": 8192,
+          "agg_out_tok_s": 394.6,
+          "ttft_p50_ms": 702.47,
+          "ttft_p95_ms": 1033.09,
+          "lat_p50_ms": 4060.59,
+          "lat_p95_ms": 4646.85,
+          "endpoints": {
+            "npu-moe-tp2-b": 32,
+            "npu-moe-tp2-a": 32
+          }
+        },
+        "yutian-flash": {
+          "ok": 80,
+          "err": 0,
+          "prompt_tokens": 2990,
+          "cached_tokens": 0,
+          "cache_hit_pct": 0.0,
+          "completion_tokens": 10240,
+          "agg_out_tok_s": 493.3,
+          "ttft_p50_ms": 549.85,
+          "ttft_p95_ms": 1069.78,
+          "lat_p50_ms": 2649.49,
+          "lat_p95_ms": 3192.56,
+          "endpoints": {
+            "l40s-flash-1p": 80
+          }
+        },
+        "yutian-embed": {
+          "ok": 64,
+          "err": 0,
+          "qps": 3.08,
+          "lat_p50_ms": 982.18,
+          "lat_p95_ms": 1618.0
+        },
+        "yutian-rerank": {
+          "ok": 64,
+          "err": 0,
+          "qps": 3.08,
+          "lat_p50_ms": 1088.24,
+          "lat_p95_ms": 1635.32
+        }
+      },
+      "wallet": {
+        "available_balance": 499.573134,
+        "frozen_balance": 0.0,
+        "total_recharged": 500.0,
+        "total_spent": 0.426866,
+        "conservation_diff": 0.0
+      },
+      "usage_kpi": {
+        "total_requests": 360,
+        "success_requests": 360,
+        "prompt_tokens": 593230,
+        "cached_tokens": 483968,
+        "completion_tokens": 29696,
+        "total_tokens": 622926,
+        "cache_hit_ratio_pct": 81.6,
+        "total_cost_cny": 0.426866,
+        "total_saved_cny": 0.682924,
+        "avg_ttft_ms": 284.1
+      },
+      "usage_by_cluster": [
+        {
+          "cluster": "nvidia-l40s",
+          "requests": 296,
+          "tokens": 403638,
+          "cost_cny": 0.269698
+        },
+        {
+          "cluster": "ascend-910b1",
+          "requests": 64,
+          "tokens": 219288,
+          "cost_cny": 0.157168
+        }
+      ],
+      "csv_rows": 360
+    }
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "mode": "openloop",
+  "label": "l40s-flash-fp8",
+  "model": "qwen3-8b-fp8",
+  "url": "http://127.0.0.1:8006",
+  "rows": [
+    {
+      "qps": 24.0,
+      "total_reqs": 359,
+      "ttft_p99_ms": 79.96,
+      "itl_p99_ms": 30.39,
+      "slo_pass_pct": 98.9,
+      "goodput_rps": 21.15
+    },
+    {
+      "qps": 28.0,
+      "total_reqs": 424,
+      "ttft_p99_ms": 93.42,
+      "itl_p99_ms": 34.67,
+      "slo_pass_pct": 94.8,
+      "goodput_rps": 23.32
+    },
+    {
+      "qps": 32.0,
+      "total_reqs": 495,
+      "ttft_p99_ms": 106.32,
+      "itl_p99_ms": 40.88,
+      "slo_pass_pct": 94.1,
+      "goodput_rps": 26.95
+    },
+    {
+      "qps": 36.0,
+      "total_reqs": 588,
+      "ttft_p99_ms": 153.61,
+      "itl_p99_ms": 57.86,
+      "slo_pass_pct": 85.9,
+      "goodput_rps": 28.25
+    }
+  ]
+}

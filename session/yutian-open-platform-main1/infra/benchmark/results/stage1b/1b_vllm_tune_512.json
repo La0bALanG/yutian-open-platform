@@ -1,0 +1,9 @@
+{
+  "mode": "tune",
+  "label": "vllm-27b-chunk512",
+  "decode_itl_p50_ms": 25.06,
+  "decode_itl_p99_ms": 123.63,
+  "smooth_le_80ms_pct": 80.5,
+  "prefill_ttft_p50_ms": 2589.9,
+  "total_tps": 194.8
+}

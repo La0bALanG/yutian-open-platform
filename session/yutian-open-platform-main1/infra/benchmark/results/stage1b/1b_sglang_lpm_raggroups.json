@@ -1,0 +1,14 @@
+{
+  "mode": "rag_groups",
+  "label": "sglang-27b-lpm-raggroups",
+  "num_groups": 6,
+  "reqs_per_group": 4,
+  "total_reqs": 24,
+  "avg_prompt_tokens": 6194.0,
+  "wall_time_s": 12.71,
+  "ttft_p50_ms": 6256.0,
+  "ttft_p99_ms": 11636.3,
+  "total_prompt_tokens": 148656,
+  "total_cached_tokens": 86400,
+  "cache_hit_pct": 58.1
+}

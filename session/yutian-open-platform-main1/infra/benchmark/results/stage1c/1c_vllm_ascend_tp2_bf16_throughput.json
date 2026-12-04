@@ -1,0 +1,40 @@
+{
+  "mode": "throughput",
+  "label": "vllm-ascend-tp2-bf16",
+  "model": "qwen3-30b-a3b",
+  "url": "http://127.0.0.1:8101",
+  "rows": [
+    {
+      "concurrency": 1,
+      "ttft_p50_ms": 164.04,
+      "ttft_p99_ms": 164.04,
+      "tpot_p50_ms": 115.64,
+      "itl_p99_ms": 124.3,
+      "out_tps": 8.6
+    },
+    {
+      "concurrency": 8,
+      "ttft_p50_ms": 635.06,
+      "ttft_p99_ms": 749.53,
+      "tpot_p50_ms": 124.32,
+      "itl_p99_ms": 248.08,
+      "out_tps": 62.3
+    },
+    {
+      "concurrency": 32,
+      "ttft_p50_ms": 1243.11,
+      "ttft_p99_ms": 1363.26,
+      "tpot_p50_ms": 125.62,
+      "itl_p99_ms": 250.86,
+      "out_tps": 238.0
+    },
+    {
+      "concurrency": 64,
+      "ttft_p50_ms": 2276.1,
+      "ttft_p99_ms": 2382.11,
+      "tpot_p50_ms": 127.42,
+      "itl_p99_ms": 249.66,
+      "out_tps": 443.3
+    }
+  ]
+}
