@@ -63,3 +63,62 @@ async def create_recharge_order(
     await db.commit()
     await db.refresh(order)
     return _order_out(order)
+
+
+@router.post("/recharge/{order_no}/mock-pay")
+async def confirm_mock_pay(order_no: str, user=Depends(require_kyc_verified)):
+    order, first_paid = await pay_recharge_order_idempotent(order_no, user.id)
+    # 加锁
+    return {
+        "order": _order_out(order),
+        "first_paid": first_paid,
+        "message": "充值成功" if first_paid else "已支付，不要重复支付"
+    }
+
+
+@router.get("/orders", response_model=list[RechargeOrderOut])
+async def list_oders(
+    limit: int = Query(default=30, ge=1, le=200),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(RechargeOrder).where(RechargeOrder.user_id == user.id).order_by(desc(RechargeOrder.id)).limit(limit)
+        )
+    ).scalars().all()
+
+    return [_order_out(o) for o in rows]  # 批量转换为响应模型列表
+
+@router.get("/ledger", response_model=list[LedgerItemOut])
+async def list_ledger(
+    limit: int = Query(default=30, ge=1, le=100),
+    user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    rows = (
+        await db.execute(
+            select(WalletLedger).where(WalletLedger.user_id == user.id).order_by(desc(WalletLedger.id)).limit(limit)
+        )
+    ).scalars().all()
+    return [
+        LedgerItemOut(
+            id=r.id,  # 流水主键 ID
+            ref_id=r.ref_id,
+            change_type=r.change_type,
+            delta_available=r.delta_available,
+            delta_frozen=r.delta_frozen,
+            balance_after=r.balance_after,
+            remark=r.remark,
+            created_at=r.created_at,
+        )
+        for r in rows
+    ]
+'''
+result = []
+
+for r in rows:
+    item = LedgerItemOut(id=r.id,.....)
+    result.append(item)
+return result
+'''
